@@ -214,8 +214,34 @@ export interface Health {
 }
 
 // ----------------------------------------------------------- WebSocket events
+/** Network details read from the amp's own settings page. */
+export interface AmpNetwork {
+  settings_url: string;
+  interface: "wifi" | "ethernet" | string | null;
+  name?: string | null;
+  dhcp?: boolean;
+  ip?: string | null;
+  netmask?: string | null;
+  gateway?: string | null;
+  dns?: string[];
+  ssid?: string | null;
+  security?: string | null;
+  wireless_state?: string | null;
+  /** False: "Enable CLI Port" is off on the amp's page, so heos-home cannot connect. */
+  cli_port: boolean | null;
+}
+
+/** Why the HEOS connection is down, when the amp's settings page can tell. */
+export interface Diagnosis {
+  code: "cli_port_off" | "amp_unreachable";
+  host: string;
+  settings_url: string | null;
+  message: string;
+}
+
 export interface Snapshot {
   connection: { connected: boolean; host: string | null };
+  diagnosis?: Diagnosis | null;
   players: PlayerState[];
   devices: Device[];
   account: Account;
@@ -231,6 +257,7 @@ export type ServerEvent =
   | { type: "now_playing"; pid: number; data: NowPlaying }
   | { type: "progress"; pid: number; data: { cur_pos: number; duration: number } }
   | { type: "stream"; pid: number; data: { stream: StreamInfo | null } }
+  | { type: "diagnosis"; data: { diagnosis: Diagnosis | null } }
   | { type: "play_mode"; pid: number; data: { repeat: Repeat; shuffle: boolean } }
   | { type: "playback_error"; pid: number; data: { error: string } }
   | { type: "queue_changed"; pid: number }

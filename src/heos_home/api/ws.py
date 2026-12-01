@@ -27,6 +27,7 @@ async def websocket(ws: WebSocket) -> None:
                 "type": "snapshot",
                 "data": {
                     "connection": {"connected": svc.client.connected, "host": svc.client.host},
+                    "diagnosis": svc.amp_web.diagnosis,
                     "players": [p.to_dict() for p in svc.players.players.values()],
                     "devices": svc.devices.list(),
                     "account": svc.account.status(),

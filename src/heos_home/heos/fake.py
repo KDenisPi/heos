@@ -175,7 +175,8 @@ class FakeHeosServer:
         self.players: dict[int, FakePlayer] = {-1234: FakePlayer(-1234, "Living room")}
         self.signed_in: str | None = "user@example.com"
         self.accounts: dict[str, str] = {"user@example.com": "s3cret & =%"}  # username -> password
-        self.amazon_linked = True  # the Amazon login kept in the HEOS account (False: expired)
+        self.amazon_linked = True
+        self.refuse_connections = False  # like a CLI port switched off on the amp's settings page  # the Amazon login kept in the HEOS account (False: expired)
         self.received: list[str] = []
         self.under_process_for: set[str] = {"browse/browse"}
         self.fail_next: dict[str, int] = {}  # command -> eid
@@ -230,6 +231,9 @@ class FakeHeosServer:
 
     # ---------------------------------------------------------------- wire
     async def _handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        if self.refuse_connections:
+            writer.close()
+            return
         self._writers[writer] = False
         try:
             while True:

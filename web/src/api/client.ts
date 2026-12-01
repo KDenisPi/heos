@@ -1,6 +1,7 @@
 // Thin REST client for /api/v1. Errors carry the service's {error:{code,message}}.
 
 import type {
+  AmpNetwork,
   Account,
   AddMode,
   BrowsePage,
@@ -97,6 +98,7 @@ export const api = {
   deviceInfo: (pid: number) => json.get<Device & { raw?: Record<string, unknown> }>(`/devices/${pid}/info`),
   firmware: (pid: number) =>
     json.get<{ installed: string; update_available: boolean; how_to_install: string }>(`/devices/${pid}/firmware`),
+  deviceNetwork: (pid: number) => json.get<AmpNetwork>(`/devices/${pid}/network`),
   readPower: (pid: number) => json.get<PowerInfo>(`/devices/${pid}/power`),
   setPower: (pid: number, on: boolean) =>
     request<{ state: string; changed: boolean }>("POST", `/devices/${pid}/power`, { state: on ? "on" : "off" }),

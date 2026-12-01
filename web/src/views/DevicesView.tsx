@@ -12,7 +12,9 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { Device } from "../api/types";
+import type { AmpNetwork, Device } from "../api/types";
+import { ampSettingsUrl } from "../ampSettings";
+import { AmpSettingsButtons } from "../components/AmpSettingsButtons";
 import { PowerButton } from "../components/PowerButton";
 import { useAction } from "../notify";
 import { store, useAppState } from "../state/store";
@@ -28,6 +30,58 @@ function Field({ label, value }: { label: string; value: string | null | undefin
     <Stack direction="row" spacing={1}>
       <Typography variant="body2" color="text.secondary" sx={{ width: 110, flexShrink: 0 }}>{label}</Typography>
       <Typography variant="body2" sx={{ wordBreak: "break-all" }}>{value || "—"}</Typography>
+    </Stack>
+  );
+}
+
+/** Network details from the amp's own settings page (read-only). */
+function AmpNetworkInfo({ device }: { device: Device }) {
+  const [network, setNetwork] = useState<AmpNetwork | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const address = device.ip_override ?? device.ip;
+
+  useEffect(() => {
+    if (!address) return;
+    let live = true;
+    setError(null);
+    api
+      .deviceNetwork(device.pid)
+      .then((n) => live && setNetwork(n))
+      .catch((err: unknown) => live && setError(err instanceof Error ? err.message : String(err)));
+    return () => {
+      live = false;
+    };
+  }, [device.pid, address]);
+
+  if (!address) return null;
+  const n = network;
+  const connection =
+    n?.interface === "wifi"
+      ? `Wi-Fi "${n.ssid ?? "?"}"${n.security ? `, ${n.security}` : ""}${n.wireless_state ? ` (${n.wireless_state})` : ""}`
+      : n?.interface === "ethernet"
+        ? "Ethernet"
+        : n?.interface;
+  return (
+    <Stack spacing={0.5} sx={{ mt: 2 }}>
+      <Typography variant="subtitle2">Amp network (from the amp's settings page)</Typography>
+      {error ? (
+        <Typography variant="body2" color="text.secondary">Not readable: {error}</Typography>
+      ) : !n ? (
+        <Typography variant="body2" color="text.secondary">Reading…</Typography>
+      ) : (
+        <>
+          <Field label="Connection" value={connection} />
+          <Field label="Address" value={n.ip ? `${n.ip}${n.dhcp ? " (automatic, DHCP)" : " (manual)"}` : null} />
+          <Field label="Gateway" value={n.gateway} />
+          <Field label="DNS" value={n.dns?.join(", ")} />
+          <Field label="CLI port" value={n.cli_port === null ? "unknown" : n.cli_port ? "on" : "OFF: heos-home cannot connect"} />
+        </>
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ pt: 1 }}>
+        Network and port settings are changed on the amp's own page. Its certificate is self-signed, so the
+        browser warns once.
+      </Typography>
+      <AmpSettingsButtons url={n?.settings_url ?? ampSettingsUrl(address)} />
     </Stack>
   );
 }
@@ -98,6 +152,7 @@ function DeviceCard({ device }: { device: Device }) {
           </TextField>
         </Stack>
         {firmware && <Typography variant="body2" sx={{ mt: 2 }}>{firmware}</Typography>}
+        <AmpNetworkInfo device={device} />
       </CardContent>
       <CardActions sx={{ px: 2, pb: 2, flexWrap: "wrap", gap: 1 }}>
         <Button variant="outlined" onClick={saveIp}>Save IP</Button>

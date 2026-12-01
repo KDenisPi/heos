@@ -20,6 +20,7 @@ Phase 1 backend (core):
 | Queue: list, add (now/next/end/replace), move, remove, clear, play item | ✅ | F3.5, F3.6 |
 | Power on/standby and power state via UPnP ACT (`auto` / `upnp_act` / `none` drivers) | ✅ | F2.1, F2.4, F2.5 |
 | Device info, firmware check, HEOS account status | ✅ | F7.1, F8.1, F8.2 |
+| Amp settings page: open in the default browser, network details, CLI port / unreachable diagnosis | ✅ | F8.3, F8.4, F8.6 |
 | Local cache for source logos and input icons | ✅ | §1 (no cloud dependency) |
 | Tablet PWA (React + MUI): now playing, volume, transport, queue with drag reorder, inputs, devices, power, settings | ✅ | §7 |
 | Queue sort: title / artist / album / random, asc/desc, fewest moves, retry on rejected moves | ✅ | F3.7 |
@@ -36,7 +37,7 @@ and firmware the service is checked against here.
 
 | Model | Firmware | Network | Checked | What was checked |
 | --- | --- | --- | --- | --- |
-| Marantz PM7000N | 3.139.175 | Wi-Fi | 2026-11-23 | SSDP discovery, CLI connect, `player/get_players`; power state read and on/off switch via UPnP ACT (port 60006); `move_queue_item` semantics and queue sort; DLNA browse, paging, add folder/track to queue (NAS: search unsupported, eid 12); Amazon browse, Favorites, queue Amazon track and album; station playback confirmed by ear; add/remove HEOS Favorite; stream format via AVTransport `GetPositionInfo` (Amazon: AAC, 253816 bit/s, 44.1 kHz) |
+| Marantz PM7000N | 3.139.175 | Wi-Fi | 2026-11-23 | SSDP discovery, CLI connect, `player/get_players`; power state read and on/off switch via UPnP ACT (port 60006); `move_queue_item` semantics and queue sort; DLNA browse, paging, add folder/track to queue (NAS: search unsupported, eid 12); settings page `https://<ip>/settings/` and `get_config` types 6/7/11/34/35; Amazon browse, Favorites, queue Amazon track and album; station playback confirmed by ear; add/remove HEOS Favorite; stream format via AVTransport `GetPositionInfo` (Amazon: AAC, 253816 bit/s, 44.1 kHz) |
 
 The fake device (`heos_home/heos/fake.py`) reports firmware 3.84.410; that is a
 placeholder, not a tested real version.
@@ -125,7 +126,7 @@ WebSocket `/api/v1/ws` sends a `snapshot` first, then events:
 `player_state`, `volume`, `now_playing`, `progress`, `stream`, `queue_changed`,
 `play_mode`, `playback_error`, `power`, `queue_sort`, `playlists_changed`, `playlist_load`, `favorites_changed`, `settings`, `player_full`, `device_online`,
 `device_offline`, `devices_changed`, `players_changed`, `sources_changed`,
-`account`, `connection`. Send `{"type":"ping"}` to get a `pong`.
+`account`, `connection`, `diagnosis`. Send `{"type":"ping"}` to get a `pong`.
 
 Images: `image_url` values from the device (source logos, input icons) point
 at Denon's cloud. The service rewrites them to `/api/v1/images/{key}`, keeps the
@@ -167,6 +168,25 @@ queue is touched:
   HEOS app (Music → Amazon); the tile comes back by itself.
 
 Only services that worked here once are shown; ones never linked stay hidden.
+
+## The amp's own settings page
+
+The amp serves its network settings page (the one the HEOS app shows) at
+`https://<amp-ip>/settings/`. The certificate is self-signed, so the browser
+warns once, and the page has no login. Devices → "Amp settings page" opens it
+in the default browser; "Copy link" copies the address. It also has the port
+switches: **"Enable CLI Port" must stay On**, or heos-home cannot connect.
+
+The Devices screen shows the amp's network (Wi-Fi network, IP, DHCP, gateway,
+DNS, CLI port) read from that page; this app never changes those settings.
+When the HEOS connection stays down, the service checks the page and the
+banner says why: the CLI port is off (with the button to the page), or the
+amp does not answer at all.
+
+After a factory reset the amp is not on your Wi-Fi any more. Connect an
+Ethernet cable: it gets an address by DHCP, heos-home finds it, and the
+settings page works again (also to set up Wi-Fi). Without a cable, set it up
+with the HEOS app.
 
 ## Deployment (Debian package)
 
@@ -231,6 +251,7 @@ src/heos_home/
   services/devices.py discovery, overrides, choice of CLI host
   services/power.py   power drivers (UPnP ACT) and power state polling
   services/stream_info.py  codec / bitrate of the current track (UPnP AVTransport)
+  services/amp_web.py the amp's settings page: network details, CLI port diagnosis
   services/library.py DLNA / Amazon / Favorites browsing
   services/playlists.py local M3U8 playlists and track-source memory
   api/                FastAPI app, REST routes, WebSocket

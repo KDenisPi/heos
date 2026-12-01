@@ -39,9 +39,16 @@ class FakeAct:
         self.reachable = True
         # DIDL-Lite returned as TrackMetaData; None answers NOT_IMPLEMENTED.
         self.track_metadata: str | None = None
+        # The amp's settings page (https://<ip>/ajax/get_config), as on the PM7000N.
+        self.web_reachable = True
+        self.cli_port_flag = "1"
+        self.cli_disable_flag = "0"
+        self.config_reads: list[int] = []
 
     def transport(self) -> httpx.MockTransport:
         def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.scheme == "https":
+                return self._web(request)
             if not self.reachable:
                 raise httpx.ConnectError("connection refused", request=request)
             assert request.url.port == 60006
@@ -73,6 +80,28 @@ class FakeAct:
             return httpx.Response(200, text=xml)
 
         return httpx.MockTransport(handler)
+
+    def _web(self, request: httpx.Request) -> httpx.Response:
+        if not self.web_reachable:
+            raise httpx.ConnectError("connection refused", request=request)
+        assert request.url.path == "/ajax/get_config"
+        type_ = int(request.url.params["type"])
+        self.config_reads.append(type_)
+        answers = {
+            6: ('<listNetworkConfigurations><networkConfiguration id="1" dhcpOn="1" enabled="true"><Name>eth0</Name>'
+                "<Type>LAN</Type><IP>0.0.0.0</IP><Netmask>0.0.0.0</Netmask><Gateway>0.0.0.0</Gateway>"
+                "<DNS1>0.0.0.0</DNS1><DNS2>0.0.0.0</DNS2><DNS3>0.0.0.0</DNS3><gwMac></gwMac></networkConfiguration>"
+                '<networkConfiguration id="2" dhcpOn="1" enabled="true"><Name>wlan0</Name><Type>WLAN</Type>'
+                "<IP>192.0.2.10</IP><Netmask>255.255.255.0</Netmask><Gateway>192.0.2.1</Gateway><DNS1>192.0.2.1</DNS1>"
+                "<DNS2>0.0.0.0</DNS2><DNS3>0.0.0.0</DNS3><gwMac>000000000000</gwMac>"
+                '<wirelessProfile SSID="Home"><wirelessSecurity enabled="true"><Mode>WPA2-AES</Mode></wirelessSecurity>'
+                "</wirelessProfile></networkConfiguration></listNetworkConfigurations>"),
+            7: "<networkConfigurationId>2</networkConfigurationId>",
+            11: "<wirelessState>LINK_READY</wirelessState>\n",
+            34: f"<cliDisableFlag>{self.cli_disable_flag}</cliDisableFlag>",
+            35: f"<cliPortFlag>{self.cli_port_flag}</cliPortFlag>",
+        }
+        return httpx.Response(200, text=answers[type_])
 
 
 @pytest.fixture(autouse=True)
@@ -121,6 +150,8 @@ async def app_env(fake: FakeHeosServer, settings: Settings, act: FakeAct):
     svc.power.settle_timeout = 2.0
     svc.stream._transport = act.transport()
     svc.stream.read_delays = (0.05,)
+    svc.amp_web._transport = act.transport()
+    svc.amp_web.diagnose_after = 0.05
     app = create_app(settings, svc)
     async with app.router.lifespan_context(app):
         assert await svc.client.wait_connected(3)

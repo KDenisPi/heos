@@ -1,7 +1,7 @@
 // Pure state transitions for WebSocket events. Kept free of React and the
 // browser so it can be unit-tested.
 
-import type { Account, Device, PlayerState, QueueSortProgress, ServerEvent, Settings } from "../api/types";
+import type { Account, Device, Diagnosis, PlayerState, QueueSortProgress, ServerEvent, Settings } from "../api/types";
 
 export interface AppState {
   /** WebSocket to the heos-home service is open. */
@@ -24,6 +24,8 @@ export interface AppState {
   playlistLoad: Record<number, { id: string; done: number; total: number }>;
   /** Bumped when the device list should be refetched. */
   devicesVersion: number;
+  /** Why the HEOS connection is down, if the amp's settings page can tell. */
+  diagnosis: Diagnosis | null;
   /** Bumped when music sources may have changed (sources_changed, HEOS sign-in or out). */
   sourcesVersion: number;
   /** Wall-clock ms when the last progress event arrived, per pid (for interpolation). */
@@ -45,6 +47,7 @@ export const initialState: AppState = {
   playlistLoad: {},
   devicesVersion: 0,
   sourcesVersion: 0,
+  diagnosis: null,
   progressAt: {},
   lastPlaybackError: null,
 };
@@ -68,6 +71,7 @@ export function reduce(state: AppState, ev: ServerEvent, now = Date.now()): AppS
       return {
         ...state,
         heos: ev.data.connection,
+        diagnosis: ev.data.diagnosis ?? null,
         players,
         devices: ev.data.devices,
         account: ev.data.account,
@@ -137,6 +141,8 @@ export function reduce(state: AppState, ev: ServerEvent, now = Date.now()): AppS
       const sourcesVersion = state.sourcesVersion + (account.signed_in !== state.account.signed_in ? 1 : 0);
       return { ...state, account, sourcesVersion };
     }
+    case "diagnosis":
+      return { ...state, diagnosis: ev.data.diagnosis };
     case "sources_changed":
       return { ...state, sourcesVersion: state.sourcesVersion + 1 };
     case "devices_changed":

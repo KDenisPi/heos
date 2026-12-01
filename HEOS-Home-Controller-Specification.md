@@ -173,8 +173,9 @@ The HEOS CLI only reads device information. Network settings live in the amp its
 | --- | --- | --- |
 | F8.1 | Device info page: name, model, firmware version, IP, network (wired/wifi), serial, from `player/get_player_info` | M |
 | F8.2 | Firmware: show the installed version; check for an update (`player/check_update`, if this model supports it); show how to install it from the front panel (Setup → General → Firmware) | S |
-| F8.3 | Native settings page: open the amp's own settings UI (the one the HEOS app embeds) inside our app, through a reverse proxy in the service (handles self-signed HTTPS and frame blocking). URL to be captured in phase 0 | S |
-| F8.4 | Rebuild the most used native settings in our UI, if the page's HTTP endpoints are usable: Network Control, Auto-Standby, Friendly Name, network information | C |
+| F8.3 | Native settings page: the amp's own settings UI (the one the HEOS app embeds) is `https://<amp-ip>/settings/` (PM7000N fw 3.139.175; self-signed certificate, no login; http redirects there, other paths are 403). Devices shows a button that opens it in the default browser (on an installed Android PWA through an `intent:` URL, so it leaves the in-app tab) and a "Copy link" button. No proxy: settings are changed on the amp's page itself | S |
+| F8.4 | Network information, read-only, from the page's own API `GET /ajax/get_config?type=N`: interface (Wi-Fi / Ethernet), SSID and security mode, IP, DHCP or manual, gateway, DNS, Wi-Fi state, CLI port switch. Only types 6, 7, 11, 34, 35 are ever read (10 = Wi-Fi passphrase and 26 = AirPlay password are never requested). Writing (`POST /ajax/set_config`) is not done by this app | S |
+| F8.6 | Connection diagnosis: when the HEOS CLI stays unreachable for 8 s, the service reads the amp's page. "Enable CLI Port" off (types 34/35) → error banner telling to switch it on, with the button to the page; page not answering either → "amp does not answer at all" with the factory-reset hint (Ethernet cable, or the HEOS app). Pushed as `diagnosis` event and in the snapshot; cleared on reconnect | S |
 | F8.5 | Help panel for front-panel-only tasks: Wi-Fi join (Wi-Fi scan, WPS, Apple WAC), DHCP/static IP, network reset | S |
 
 Recommended network setup: wired Ethernet, DHCP reservation on the router, Network Control = On.
@@ -290,8 +291,7 @@ Device settings endpoints (F8):
 | --- | --- | --- | --- |
 | GET | `/devices/{pid}/info` | Model, firmware, IP, network, serial | F8.1 |
 | GET | `/devices/{pid}/firmware` | Installed version + update available | F8.2 |
-| GET | `/devices/{pid}/native/*` | Reverse proxy to the amp's own settings page | F8.3 |
-| GET/PATCH | `/devices/{pid}/settings` | Rebuilt native settings (if the endpoints are usable) | F8.4 |
+| GET | `/devices/{pid}/network` | Network details from the amp's own settings page (read-only) and its `settings_url`; 502 if the page does not answer | F8.3, F8.4 |
 
 **WebSocket `/api/v1/ws`** pushes typed events. Clients never poll:
 

@@ -23,6 +23,7 @@ from ..services.playlists import PlaylistExists, PlaylistService
 from ..services.players import PlayerService
 from ..services.power import PowerDriverError, PowerManager, PowerNotSupported, PowerRateLimited
 from ..services.stream_info import StreamInfoService
+from ..services.amp_web import AmpWebError, AmpWebService
 from ..settings import Settings
 from ..storage import Storage
 
@@ -43,6 +44,7 @@ class Services:
     playlists: PlaylistService
     account: AccountService
     stream: StreamInfoService
+    amp_web: AmpWebService
 
 
 def build_services(settings: Settings, client: HeosClient | None = None) -> Services:
@@ -60,7 +62,9 @@ def build_services(settings: Settings, client: HeosClient | None = None) -> Serv
     secrets = SecretStore(storage.data_dir / "secrets.json", settings.key_file, storage.data_dir / "heos-home.key")
     account = AccountService(client, players, secrets, bus)
     stream = StreamInfoService(players, client, bus, power.device_ip)
-    return Services(settings, storage, bus, client, players, devices, images, power, library, playlists, account, stream)
+    amp_web = AmpWebService(client, bus, power.device_ip)
+    return Services(settings, storage, bus, client, players, devices, images, power, library, playlists, account, stream,
+                    amp_web)
 
 
 def create_app(settings: Settings | None = None, services: Services | None = None) -> FastAPI:
@@ -70,6 +74,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await svc.images.start()
+        await svc.amp_web.start()
         await svc.client.start()
         await svc.devices.start()
         await svc.power.start()
@@ -83,6 +88,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             await svc.devices.stop()
             await svc.client.stop()
             await svc.images.stop()
+            await svc.amp_web.stop()
 
     app = FastAPI(
         title="HEOS Home Controller",
@@ -145,6 +151,10 @@ def _install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PlaylistExists)
     async def _playlist_exists(_: Request, exc: PlaylistExists) -> JSONResponse:
         return _error(409, "playlist_exists", str(exc))
+
+    @app.exception_handler(AmpWebError)
+    async def _amp_web(_: Request, exc: AmpWebError) -> JSONResponse:
+        return _error(502, "amp_web_error", str(exc))
 
     @app.exception_handler(ServiceUnavailable)
     async def _service_unavailable(_: Request, exc: ServiceUnavailable) -> JSONResponse:

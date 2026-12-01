@@ -298,6 +298,17 @@ async def get_power(pid: int, svc: Services = Depends(services)) -> dict[str, An
     return svc.devices.describe(pid)["power"]
 
 
+@router.get("/devices/{pid}/network", tags=["devices"])
+async def device_network(pid: int, svc: Services = Depends(services)) -> dict[str, Any]:
+    """Network details read from the amp's own settings page (read-only), plus its URL.
+
+    502 if the page does not answer. Settings are changed on that page itself.
+    """
+    if pid not in svc.players.players and svc.storage.config.data.device(pid) is None:
+        raise KeyError(pid)
+    return await svc.amp_web.network(pid)
+
+
 @router.post("/devices/{pid}/power", tags=["devices"], dependencies=write)
 async def set_power(pid: int, body: PowerBody, svc: Services = Depends(services)) -> dict[str, Any]:
     """Switch on or to standby (F2.1). No-op if already there; 429 if switched < 10 s ago."""

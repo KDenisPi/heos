@@ -116,4 +116,10 @@ describe("settings", () => {
     const c = reduce(b, { type: "account", data: { signed_in: true, username: "u" } });
     expect(c.sourcesVersion).toBe(b.sourcesVersion + 1);
   });
+  it("keeps the connection diagnosis from the snapshot and events", () => {
+    const d = { code: "cli_port_off" as const, host: "h", settings_url: "https://h/settings/", message: "off" };
+    const a = reduce(snap, { type: "diagnosis", data: { diagnosis: d } });
+    expect(a.diagnosis).toEqual(d);
+    expect(reduce(a, { type: "diagnosis", data: { diagnosis: null } }).diagnosis).toBeNull();
+  });
 });
