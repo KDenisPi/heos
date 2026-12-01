@@ -161,7 +161,7 @@ Amazon is only available through the HEOS device's own integration; the app neve
 | ID | Requirement | Pri |
 | --- | --- | --- |
 | F7.1 | Show sign-in state (`system/check_account`) | M |
-| F7.2 | Sign in / out from Settings (`system/sign_in`, `system/sign_out`). Optional "Remember": credentials stored encrypted on the server (Fernet, `secrets.json` mode 600, key in `/etc/heos-home/key` mode 600), never in the browser, never logged. Signing out in the app forgets them | M |
+| F7.2 | Sign in / out from Settings (`system/sign_in`, `system/sign_out`). Optional "Remember": credentials stored encrypted on the server (Fernet, `secrets.json` mode 600, key in `/etc/heos-home/key` mode 600), never in the browser, never logged. Signing out in the app forgets them. While the amp is already signed in, Settings can still save (or change) the password; the service signs in again with it, so the amp checks it before it is stored | M |
 | F7.3 | Re-sign-in automatically after a device reboot (on reconnect) or after a sign-out by another app (`event/user_changed`), at most once a minute; a rejected password (eid 6/10) stops the retries and is shown in Settings | S |
 
 ### F8. Device settings and information

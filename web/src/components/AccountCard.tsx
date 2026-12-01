@@ -16,7 +16,7 @@ import {
 } from "@mui/material";
 import { useState } from "react";
 import { ApiError, api } from "../api/client";
-import { useAction } from "../notify";
+import { useAction, useNotify } from "../notify";
 import { useAppState } from "../state/store";
 
 /**
@@ -33,6 +33,9 @@ export function AccountCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  // Signed in: the form that saves (or changes) the password on the server.
+  const [editing, setEditing] = useState(false);
+  const notify = useNotify();
 
   const signIn = async () => {
     if (!username.trim() || !password || busy) return;
@@ -41,6 +44,26 @@ export function AccountCard() {
     try {
       await api.signIn(username.trim(), password, remember);
       setPassword("");
+    } catch (err) {
+      setError(err instanceof ApiError || err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /**
+   * Save the password for the account the amp is signed in to. The service
+   * signs in again with it, so the amp checks it before it is stored.
+   */
+  const savePassword = async () => {
+    if (!account.username || !password || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.signIn(account.username, password, true);
+      setPassword("");
+      setEditing(false);
+      notify("Password saved on the server", "success");
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : String(err));
     } finally {
@@ -63,9 +86,48 @@ export function AccountCard() {
               <Typography variant="body2" color="text.secondary">
                 {account.auto_sign_in
                   ? "The password is saved encrypted on the server; the amp is signed in again automatically after a reboot."
-                  : "The password is not saved; after an amp reboot you may need to sign in again here."}
+                  : "The password is not saved on the server; after an amp reboot you may need to sign in again here."}
               </Typography>
+              {(editing || !account.remembered) && (
+                <>
+                  <TextField
+                    label="Password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError(null);
+                    }}
+                    onKeyDown={(e) => e.key === "Enter" && savePassword()}
+                    autoComplete="off"
+                    size="small"
+                    error={error !== null}
+                    helperText={error ?? `Password of ${account.username}; the amp checks it before it is saved`}
+                  />
+                  <Stack direction="row" spacing={1}>
+                    <Button variant="contained" onClick={savePassword} disabled={!heosConnected || busy || !password}>
+                      {busy ? "Checking…" : "Save on server"}
+                    </Button>
+                    {editing && (
+                      <Button
+                        onClick={() => {
+                          setEditing(false);
+                          setPassword("");
+                          setError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                  </Stack>
+                </>
+              )}
               <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
+                {account.remembered && !editing && (
+                  <Button variant="outlined" onClick={() => setEditing(true)}>
+                    Change saved password
+                  </Button>
+                )}
                 {account.remembered && (
                   <Button variant="outlined" onClick={() => act(() => api.forgetCredentials(), "Saved password forgotten")}>
                     Forget saved password

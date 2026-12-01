@@ -152,3 +152,16 @@ async def test_account_status_in_websocket_snapshot(app_env):
     _, svc, _ = app_env
     snap_account = svc.account.status()
     assert set(snap_account) >= {"signed_in", "username", "remembered", "auto_sign_in", "error"}
+
+
+async def test_save_password_while_signed_in(app_env, fake, settings):
+    """Settings: the amp is already signed in; saving the password checks it with the amp first."""
+    _, _, http = app_env
+    assert (await http.get("/account")).json()["remembered"] is False
+    r = await sign_in(http, password="typo")
+    assert r.status_code == 401
+    assert not (settings.data_dir / "secrets.json").exists()
+    assert fake.signed_in == USER
+    body = (await sign_in(http)).json()
+    assert body["signed_in"] is True and body["remembered"] is True and body["auto_sign_in"] is True
+    assert PASSWORD not in (settings.data_dir / "secrets.json").read_text()

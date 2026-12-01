@@ -140,8 +140,11 @@ or power request failed, 501 no power driver, 429 power switched too recently.
 
 ## HEOS account and saved password
 
-Settings → HEOS account signs the amp in or out (`system/sign_in`). With
-"Remember", username and password are stored encrypted (Fernet) in
+Settings → HEOS account signs the amp in or out (`system/sign_in`). If the
+amp is already signed in (for example by the HEOS app), enter the password
+there and press "Save on server": the service signs in again with it, so a
+wrong password is rejected before anything is stored. With "Remember" (or
+"Save on server"), username and password are stored encrypted (Fernet) in
 `<data dir>/secrets.json` (mode 600) with the key in a separate file,
 `/etc/heos-home/key` (`HEOS_HOME_KEY_FILE`). If that file cannot be created
 (development), the key goes to `<data dir>/heos-home.key` and a warning is
