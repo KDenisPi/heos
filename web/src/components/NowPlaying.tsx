@@ -18,7 +18,7 @@ import { useNow } from "../hooks/useNow";
 import { useAction } from "../notify";
 import { livePosition } from "../state/reducer";
 import { store, useAppState } from "../state/store";
-import { formatTime } from "../theme";
+import { formatStream, formatTime } from "../theme";
 import { VolumeControl } from "./VolumeControl";
 
 const NEXT_REPEAT: Record<Repeat, Repeat> = { off: "on_all", on_all: "on_one", on_one: "off" };
@@ -48,6 +48,8 @@ export function NowPlaying({ player, compact = false, fill = false }: { player: 
   const isStation = np.type === "station" && !isInput && Boolean(np.mid);
   const isFavorite = isStation && favorites.mids.has(np.mid!);
   const stationName = np.station || np.song || "station";
+  // The amp keeps the last track's format after a stop, so show it only while playing or paused.
+  const streamText = player.state === "stop" ? "" : formatStream(player.stream);
 
   const transport = (action: "play" | "pause" | "stop" | "next" | "prev") => {
     if (action === "play" || action === "pause" || action === "stop") store.patchPlayer(pid, { state: action });
@@ -129,8 +131,13 @@ export function NowPlaying({ player, compact = false, fill = false }: { player: 
             sx={{ height: 6, borderRadius: 3 }}
             aria-label="Playback progress"
           />
-          <Stack direction="row" sx={{ mt: 0.5, justifyContent: "space-between" }}>
+          <Stack direction="row" spacing={1} sx={{ mt: 0.5, justifyContent: "space-between", alignItems: "baseline" }}>
             <Typography variant="caption" color="text.secondary">{formatTime(position)}</Typography>
+            {streamText && (
+              <Typography variant="caption" color="text.secondary" noWrap title="Stream format" sx={{ minWidth: 0 }}>
+                {streamText}
+              </Typography>
+            )}
             <Typography variant="caption" color="text.secondary">{formatTime(duration)}</Typography>
           </Stack>
         </Box>

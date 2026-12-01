@@ -99,6 +99,8 @@ export function reduce(state: AppState, ev: ServerEvent, now = Date.now()): AppS
       const next = patchPlayer(state, ev.pid, { progress: ev.data });
       return { ...next, progressAt: { ...next.progressAt, [ev.pid]: now } };
     }
+    case "stream":
+      return patchPlayer(state, ev.pid, { stream: ev.data.stream });
     case "play_mode":
       return patchPlayer(state, ev.pid, ev.data);
     case "playback_error":

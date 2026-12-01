@@ -72,6 +72,8 @@ class PlayerState:
     now_playing: dict[str, Any] = field(default_factory=dict)
     progress: dict[str, int] = field(default_factory=lambda: {"cur_pos": 0, "duration": 0})
     input: str | None = None
+    # Codec, bitrate, sample rate, bit depth (UPnP; see services/stream_info.py).
+    stream: dict[str, Any] | None = None
     last_error: str | None = None
 
     def info(self) -> dict[str, Any]:

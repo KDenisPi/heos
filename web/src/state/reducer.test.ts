@@ -5,7 +5,7 @@ import { initialState, livePosition, reduce } from "./reducer";
 const player: PlayerState = {
   pid: -1, name: "Living room", model: "PM7000N", version: "1", ip: null, network: null, serial: null, gid: null,
   online: true, state: "stop", volume: 20, mute: false, repeat: "off", shuffle: false,
-  now_playing: { song: "A" }, progress: { cur_pos: 0, duration: 0 }, input: null, last_error: null,
+  now_playing: { song: "A" }, progress: { cur_pos: 0, duration: 0 }, input: null, stream: null, last_error: null,
 };
 const device: Device = {
   pid: -1, name: "Living room", model: "PM7000N", ip: null, ip_override: null, firmware: null, network: null,

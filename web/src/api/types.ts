@@ -35,7 +35,17 @@ export interface PlayerState {
   now_playing: NowPlaying;
   progress: { cur_pos: number; duration: number };
   input: string | null;
+  /** Format of the current stream, read from the amp over UPnP; null if unknown. */
+  stream: StreamInfo | null;
   last_error: string | null;
+}
+
+export interface StreamInfo {
+  codec: string | null;
+  bitrate_kbps: number | null;
+  sample_rate: number | null;
+  bit_depth: number | null;
+  channels: number | null;
 }
 
 export interface PowerInfo {
@@ -215,6 +225,7 @@ export type ServerEvent =
   | { type: "volume"; pid: number; data: { level: number; mute: boolean } }
   | { type: "now_playing"; pid: number; data: NowPlaying }
   | { type: "progress"; pid: number; data: { cur_pos: number; duration: number } }
+  | { type: "stream"; pid: number; data: { stream: StreamInfo | null } }
   | { type: "play_mode"; pid: number; data: { repeat: Repeat; shuffle: boolean } }
   | { type: "playback_error"; pid: number; data: { error: string } }
   | { type: "queue_changed"; pid: number }

@@ -1,6 +1,7 @@
 // Material 3 flavoured MUI theme: tonal surfaces, rounded shapes, 48 dp touch targets.
 
 import { createTheme, type Theme } from "@mui/material/styles";
+import type { StreamInfo } from "./api/types";
 
 export function makeTheme(mode: "dark" | "light"): Theme {
   const dark = mode === "dark";
@@ -29,6 +30,21 @@ export function makeTheme(mode: "dark" | "light"): Theme {
       MuiListItemButton: { styleOverrides: { root: { borderRadius: 12, minHeight: 48 } } },
     },
   });
+}
+
+/** "AAC · 254 kbit · 44.1 KHz" or "FLAC · 96 KHz / 24-bit" (whole kbit, at most one decimal for KHz); "" if nothing is known. */
+export function formatStream(stream: StreamInfo | null | undefined): string {
+  if (!stream) return "";
+  const parts: string[] = [];
+  if (stream.codec) parts.push(stream.codec);
+  if (stream.bitrate_kbps) parts.push(`${stream.bitrate_kbps} kbit`);
+  if (stream.sample_rate) {
+    const khz = `${Number((stream.sample_rate / 1000).toFixed(1))} KHz`;
+    parts.push(stream.bit_depth ? `${khz} / ${stream.bit_depth}-bit` : khz);
+  } else if (stream.bit_depth) {
+    parts.push(`${stream.bit_depth}-bit`);
+  }
+  return parts.join(" · ");
 }
 
 export function formatTime(ms: number): string {

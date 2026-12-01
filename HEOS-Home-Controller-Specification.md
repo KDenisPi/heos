@@ -111,6 +111,7 @@ Priority: **M** = must (v1), **S** = should (v1 if time allows), **C** = could (
 | F3.2 | Volume slider, − / + step buttons (step 1, 2 or 5), mute. A maximum volume set in Settings (default 50) caps every volume change made through the service; the slider ends at it. The amp's remote and the official app are not limited | M |
 | F3.3 | Input select: phono, CD, line, optical 1/2, coax; list read from the device, not hard-coded | M |
 | F3.4 | Now playing: title, artist, album, cover art, source, progress bar (from `player_now_playing_progress` events) | M |
+| F3.4a | Stream format of the current track: codec, bitrate, sample rate, bit depth. Not in the HEOS CLI; read from the amp's UPnP AVTransport `GetPositionInfo` (port 60006) a moment after each track change and on play. Shown next to the progress bar while playing or paused, not for external inputs | S |
 | F3.5 | Show the current HEOS queue; remove items; move items (`player/move_queue_item`); clear | M |
 | F3.6 | Add items from any source to the queue: play now, play next, add to end, replace and play (`add_to_queue` aid 1–4) | M |
 | F3.7 | Sort the queue by rule: title, artist, album, random; ascending/descending; ties keep their current order (album tracks stay in sequence). Runs on the server as single-item `move_queue_item` calls, moving only items outside the longest already-ordered run. Track number, duration and date added are not possible: `get_queue` does not report them, and clear + re-add is not possible because queue items carry no source id | M |

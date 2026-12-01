@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 from collections.abc import AsyncIterator, Callable, Awaitable
 from pathlib import Path
 
@@ -27,20 +28,34 @@ async def wait_for(predicate: Callable[[], bool], timeout: float = 3.0) -> None:
 
 
 class FakeAct:
-    """Mocked UPnP ACT power service. Counts every SetDevicePowerState call."""
+    """Mocked UPnP services on port 60006: ACT power (counts every
+    SetDevicePowerState call) and AVTransport GetPositionInfo (stream format)."""
 
     def __init__(self, power: str = "ON") -> None:
         self.power = power
         self.set_calls: list[str] = []
         self.get_calls = 0
+        self.position_calls = 0
         self.reachable = True
+        # DIDL-Lite returned as TrackMetaData; None answers NOT_IMPLEMENTED.
+        self.track_metadata: str | None = None
 
     def transport(self) -> httpx.MockTransport:
         def handler(request: httpx.Request) -> httpx.Response:
             if not self.reachable:
                 raise httpx.ConnectError("connection refused", request=request)
-            assert request.url.path == "/ACT/control" and request.url.port == 60006
+            assert request.url.port == 60006
             action = request.headers["SOAPACTION"].strip('"').split("#")[1]
+            if request.url.path == "/upnp/control/renderer_dvc/AVTransport":
+                assert action == "GetPositionInfo"
+                self.position_calls += 1
+                meta = html.escape(self.track_metadata) if self.track_metadata else "NOT_IMPLEMENTED"
+                return httpx.Response(200, text=(
+                    '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>'
+                    '<u:GetPositionInfoResponse xmlns:u="urn:schemas-upnp-org:service:AVTransport:1">'
+                    f"<Track>1</Track><TrackMetaData>{meta}</TrackMetaData><TrackURI>x</TrackURI>"
+                    "</u:GetPositionInfoResponse></s:Body></s:Envelope>"))
+            assert request.url.path == "/ACT/control"
             body = request.content.decode()
             if action == "GetDevicePowerState":
                 self.get_calls += 1
@@ -104,6 +119,8 @@ async def app_env(fake: FakeHeosServer, settings: Settings, act: FakeAct):
     svc = build_services(settings, fast_client(fake.port, host=None))
     svc.power._transport = act.transport()
     svc.power.settle_timeout = 2.0
+    svc.stream._transport = act.transport()
+    svc.stream.read_delays = (0.05,)
     app = create_app(settings, svc)
     async with app.router.lifespan_context(app):
         assert await svc.client.wait_connected(3)

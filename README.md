@@ -16,6 +16,7 @@ Phase 1 backend (core):
 | Transport, volume (slider, − / +, maximum from Settings, default 50), mute, shuffle/repeat | ✅ | F3.1, F3.2 |
 | Inputs read from the device, input select | ✅ | F3.3 |
 | Now playing + progress, pushed over WebSocket | ✅ | F3.4 |
+| Stream format (codec, bitrate, sample rate, bit depth) via UPnP AVTransport | ✅ | F3.4a |
 | Queue: list, add (now/next/end/replace), move, remove, clear, play item | ✅ | F3.5, F3.6 |
 | Power on/standby and power state via UPnP ACT (`auto` / `upnp_act` / `none` drivers) | ✅ | F2.1, F2.4, F2.5 |
 | Device info, firmware check, HEOS account status | ✅ | F7.1, F8.1, F8.2 |
@@ -35,7 +36,7 @@ and firmware the service is checked against here.
 
 | Model | Firmware | Network | Checked | What was checked |
 | --- | --- | --- | --- | --- |
-| Marantz PM7000N | 3.139.175 | Wi-Fi | 2026-11-23 | SSDP discovery, CLI connect, `player/get_players`; power state read and on/off switch via UPnP ACT (port 60006); `move_queue_item` semantics and queue sort; DLNA browse, paging, add folder/track to queue (NAS: search unsupported, eid 12); Amazon browse, Favorites, queue Amazon track and album; station playback confirmed by ear; add/remove HEOS Favorite |
+| Marantz PM7000N | 3.139.175 | Wi-Fi | 2026-11-23 | SSDP discovery, CLI connect, `player/get_players`; power state read and on/off switch via UPnP ACT (port 60006); `move_queue_item` semantics and queue sort; DLNA browse, paging, add folder/track to queue (NAS: search unsupported, eid 12); Amazon browse, Favorites, queue Amazon track and album; station playback confirmed by ear; add/remove HEOS Favorite; stream format via AVTransport `GetPositionInfo` (Amazon: AAC, 253816 bit/s, 44.1 kHz) |
 
 The fake device (`heos_home/heos/fake.py`) reports firmware 3.84.410; that is a
 placeholder, not a tested real version.
@@ -121,7 +122,7 @@ curl -X POST localhost:8080/api/v1/players/-1234/queue/sort -H 'content-type: ap
 ```
 
 WebSocket `/api/v1/ws` sends a `snapshot` first, then events:
-`player_state`, `volume`, `now_playing`, `progress`, `queue_changed`,
+`player_state`, `volume`, `now_playing`, `progress`, `stream`, `queue_changed`,
 `play_mode`, `playback_error`, `power`, `queue_sort`, `playlists_changed`, `playlist_load`, `favorites_changed`, `settings`, `player_full`, `device_online`,
 `device_offline`, `devices_changed`, `players_changed`, `sources_changed`,
 `account`, `connection`. Send `{"type":"ping"}` to get a `pong`.
@@ -212,6 +213,7 @@ src/heos_home/
   services/players.py player state cache, events, player and queue commands
   services/devices.py discovery, overrides, choice of CLI host
   services/power.py   power drivers (UPnP ACT) and power state polling
+  services/stream_info.py  codec / bitrate of the current track (UPnP AVTransport)
   services/library.py DLNA / Amazon / Favorites browsing
   services/playlists.py local M3U8 playlists and track-source memory
   api/                FastAPI app, REST routes, WebSocket

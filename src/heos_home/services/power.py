@@ -166,7 +166,8 @@ class PowerManager:
             await self._http.aclose()
 
     # ---------------------------------------------------------------- drivers
-    def _device_ip(self, pid: int) -> str | None:
+    def device_ip(self, pid: int) -> str | None:
+        """The device's address: the IP override, else the one HEOS reports."""
         dev = self.storage.config.data.device(pid)
         live = self.players.players.get(pid)
         return (dev.ip_override if dev else None) or (live.ip if live else None) or (dev.ip if dev else None)
@@ -183,7 +184,7 @@ class PowerManager:
     def _make(self, name: str, pid: int) -> PowerDriver:
         if name == "none":
             return NoPowerDriver()
-        ip = self._device_ip(pid)
+        ip = self.device_ip(pid)
         if not ip or self._http is None:
             raise PowerNotSupported("device address unknown or power manager not started")
         dev = self.storage.config.data.device(pid)
@@ -232,7 +233,7 @@ class PowerManager:
     async def refresh_all(self) -> None:
         pids = set(self.players.players) | {d.pid for d in self.storage.config.data.devices}
         for pid in pids:
-            if self.driver_name(pid) != "none" and self._device_ip(pid):
+            if self.driver_name(pid) != "none" and self.device_ip(pid):
                 await self.refresh(pid)
 
     async def _poll_loop(self) -> None:

@@ -22,6 +22,7 @@ from ..services.library import LibraryService, SearchNotSupported
 from ..services.playlists import PlaylistExists, PlaylistService
 from ..services.players import PlayerService
 from ..services.power import PowerDriverError, PowerManager, PowerNotSupported, PowerRateLimited
+from ..services.stream_info import StreamInfoService
 from ..settings import Settings
 from ..storage import Storage
 
@@ -41,6 +42,7 @@ class Services:
     library: LibraryService
     playlists: PlaylistService
     account: AccountService
+    stream: StreamInfoService
 
 
 def build_services(settings: Settings, client: HeosClient | None = None) -> Services:
@@ -57,7 +59,8 @@ def build_services(settings: Settings, client: HeosClient | None = None) -> Serv
     # The key is kept apart from secrets.json; the data-dir fallback is used only if /etc is not writable.
     secrets = SecretStore(storage.data_dir / "secrets.json", settings.key_file, storage.data_dir / "heos-home.key")
     account = AccountService(client, players, secrets, bus)
-    return Services(settings, storage, bus, client, players, devices, images, power, library, playlists, account)
+    stream = StreamInfoService(players, client, bus, power.device_ip)
+    return Services(settings, storage, bus, client, players, devices, images, power, library, playlists, account, stream)
 
 
 def create_app(settings: Settings | None = None, services: Services | None = None) -> FastAPI:
@@ -70,10 +73,12 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         await svc.client.start()
         await svc.devices.start()
         await svc.power.start()
+        await svc.stream.start()
         log.info("heos-home %s started, data dir %s", __version__, settings.data_dir)
         try:
             yield
         finally:
+            await svc.stream.stop()
             await svc.power.stop()
             await svc.devices.stop()
             await svc.client.stop()
