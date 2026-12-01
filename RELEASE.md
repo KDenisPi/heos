@@ -5,11 +5,16 @@ One section per release, newest first. The version is in `pyproject.toml`,
 `heos-home_<version>_all.deb` (see README → Deployment). Spec references
 (F…) point to `HEOS-Home-Controller-Specification.md`.
 
-## 0.2.2 — in progress
+## 0.2.3 — in progress
 
-Branch `release_0-2-2`.
+Branch `release_0-2-2` (0.2.2 was not released on its own).
 
-- (changes to come)
+- **Settings → HEOS account simplified.** It shows the amp's sign-in, Sign
+  out, the note to sign the amp in with the HEOS app and the Denon account
+  page button. The password controls (sign in through the amp, save the
+  password on the server) are behind an "Advanced" link: the amp refuses the
+  password of newer HEOS accounts, so they only help with accounts it accepts.
+  Code and tests are unchanged.
 
 ## 0.2.1 — 2026-12-01
 

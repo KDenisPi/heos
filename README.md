@@ -150,7 +150,9 @@ managing the account and its password: that website session is independent
 of the amp (checked: signing out there leaves the amp signed in). "Sign in
 through the amp" shows the CLI form (`system/sign_in`) for accounts the amp
 accepts. Password fields have a "Show password" box; a saved password is
-never sent back to the browser.
+never sent back to the browser. All password controls (sign in through the
+amp, save on server) are behind an "Advanced" link, since the amp refuses the
+password of newer HEOS accounts.
 
 **Checked 2026-12-01 on the PM7000N (fw 3.139.175):** the amp's CLI refused
 our account's correct password (eid 6 "Invalid credentials"), also with a
@@ -217,14 +219,14 @@ environment once.
 Build (on the PC; needs Node for the web app):
 
 ```bash
-deploy/build-deb.sh               # -> build/heos-home_0.2.2_all.deb
+deploy/build-deb.sh               # -> build/heos-home_0.2.3_all.deb
 deploy/build-deb.sh --skip-web    # reuse the existing web/dist
 ```
 
 Install on the Pi:
 
 ```bash
-sudo apt install ./heos-home_0.2.2_all.deb   # user, folders, key, service
+sudo apt install ./heos-home_0.2.3_all.deb   # user, folders, key, service
 sudo /opt/heos-home/setup-env.sh             # once: Python environment, starts the service
 ```
 

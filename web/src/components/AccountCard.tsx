@@ -10,6 +10,7 @@ import {
   DialogContentText,
   DialogTitle,
   FormControlLabel,
+  Link,
   Stack,
   TextField,
   Typography,
@@ -48,8 +49,15 @@ export function AccountCard() {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // Signed in: the form that saves (or changes) the password on the server.
   const [editing, setEditing] = useState(false);
-  // Signed out: the amp's own password form is behind a link; the main button opens the browser.
-  const [ampForm, setAmpForm] = useState(false);
+  // Password controls (sign in through the amp, save on server) are behind an "Advanced" link:
+  // the amp refuses the password of newer HEOS accounts, which sign in with the HEOS app.
+  const [advanced, setAdvanced] = useState(false);
+  const advancedLink = (label: string) =>
+    !advanced && (
+      <Link component="button" type="button" variant="body2" onClick={() => setAdvanced(true)} sx={{ alignSelf: "flex-start" }}>
+        {label}
+      </Link>
+    );
   // Show the typed password (it never leaves this field except to the server).
   const [showPassword, setShowPassword] = useState(false);
   const showToggle = (
@@ -99,7 +107,7 @@ export function AccountCard() {
       <CardContent>
         <Stack spacing={2}>
           <Typography variant="subtitle1">HEOS account</Typography>
-          {account.error && <Alert severity="warning">{account.error}. Sign in again below.</Alert>}
+          {account.error && <Alert severity="warning">{account.error}. Sign the amp in with the HEOS app.</Alert>}
 
           {account.signed_in ? (
             <>
@@ -109,9 +117,10 @@ export function AccountCard() {
               <Typography variant="body2" color="text.secondary">
                 {account.auto_sign_in
                   ? "The password is saved encrypted on the server; the amp is signed in again automatically after a reboot."
-                  : "The password is not saved on the server; after an amp reboot you may need to sign in again here."}
+                  : "The amp keeps this sign-in. If it is ever signed out, sign it in again with the HEOS app."}
               </Typography>
-              {(editing || !account.remembered) && (
+              {!account.remembered && advancedLink("Advanced: save the password on the server")}
+              {((advanced && !account.remembered) || editing) && (
                 <>
                   <TextField
                     label="Password"
@@ -175,14 +184,14 @@ export function AccountCard() {
                 <Button variant="outlined" startIcon={<OpenInNewIcon />} onClick={() => openInDefaultBrowser(HEOS_LOGIN_URL)}>
                   Denon account page
                 </Button>
-                {!ampForm && <Button onClick={() => setAmpForm(true)}>Sign in through the amp</Button>}
               </Stack>
               <Typography variant="body2" color="text.secondary">
                 To sign the amp in, use the HEOS app; this card updates as soon as the amp reports it. The Denon account page
                 (opens in your browser) is for managing the account and its password; signing in or out there does not change
                 the amp.
               </Typography>
-              {ampForm && (
+              {advancedLink("Advanced: sign in through the amp")}
+              {advanced && (
                 <>
                   <TextField
                     label="HEOS account (e-mail)"
