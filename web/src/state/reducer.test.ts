@@ -108,4 +108,12 @@ describe("settings", () => {
     const s = reduce(snap, { type: "settings", data: { volume_max: 35, volume_step: 2 } });
     expect(s.settings.volume_max).toBe(35);
   });
+  it("bumps sourcesVersion on sources_changed and on a HEOS sign-in change only", () => {
+    const a = reduce(snap, { type: "sources_changed" });
+    expect(a.sourcesVersion).toBe(snap.sourcesVersion + 1);
+    const b = reduce(a, { type: "account", data: { signed_in: false, username: null } });
+    expect(b.sourcesVersion).toBe(a.sourcesVersion);
+    const c = reduce(b, { type: "account", data: { signed_in: true, username: "u" } });
+    expect(c.sourcesVersion).toBe(b.sourcesVersion + 1);
+  });
 });

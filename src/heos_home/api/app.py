@@ -18,7 +18,7 @@ from ..services.account import AccountService, SecretStore, SignInFailed
 from ..services.devices import DeviceService
 from ..services.events import EventBus
 from ..services.images import ImageCache, ImageError
-from ..services.library import LibraryService, SearchNotSupported
+from ..services.library import LibraryService, SearchNotSupported, ServiceUnavailable
 from ..services.playlists import PlaylistExists, PlaylistService
 from ..services.players import PlayerService
 from ..services.power import PowerDriverError, PowerManager, PowerNotSupported, PowerRateLimited
@@ -54,7 +54,7 @@ def build_services(settings: Settings, client: HeosClient | None = None) -> Serv
     images = ImageCache(storage.images_dir)
     power = PowerManager(storage, players, client, bus)
     devices.power = power
-    library = LibraryService(client, storage, images)
+    library = LibraryService(client, storage, images, signed_in=lambda: bool(players.account.get("signed_in")))
     playlists = PlaylistService(storage, players, library, bus)
     # The key is kept apart from secrets.json; the data-dir fallback is used only if /etc is not writable.
     secrets = SecretStore(storage.data_dir / "secrets.json", settings.key_file, storage.data_dir / "heos-home.key")
@@ -145,6 +145,10 @@ def _install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(PlaylistExists)
     async def _playlist_exists(_: Request, exc: PlaylistExists) -> JSONResponse:
         return _error(409, "playlist_exists", str(exc))
+
+    @app.exception_handler(ServiceUnavailable)
+    async def _service_unavailable(_: Request, exc: ServiceUnavailable) -> JSONResponse:
+        return _error(409, "service_unavailable", str(exc), sid=exc.sid, reason=exc.reason)
 
     @app.exception_handler(SearchNotSupported)
     async def _no_search(_: Request, exc: SearchNotSupported) -> JSONResponse:

@@ -143,6 +143,11 @@ export interface LibrarySource {
   kind: "favorites" | "service" | "dlna";
   image_url: string;
   account?: string | null;
+  /** False: a service used before that cannot be used now (F6.6). */
+  available: boolean;
+  /** Why: the amp's HEOS account is signed out, or the service login in it expired. */
+  reason?: "heos_signed_out" | "service_signed_out";
+  message?: string;
 }
 
 export interface BrowsePage {

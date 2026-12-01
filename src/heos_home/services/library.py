@@ -22,6 +22,12 @@ Amazon Music (sid 13) and HEOS Favorites (sid 1028), measured the same way:
 * the root's upsell banner fails with "User account error" and is hidden;
 * Amazon pages take 0.7-2.2 s, so the cache matters;
 * Favorites are stations too and play with ``browse/play_preset`` (1-based).
+* Streaming logins (Amazon) are kept in the HEOS account, not on the amp or
+  here. ``get_music_sources`` reports a service ``available: false`` when the
+  amp's HEOS account is signed out, or when the service link in the account
+  has expired (re-linked in the HEOS app). Services seen available once are
+  remembered and then listed greyed out with the reason (F6.6), and plays on
+  them are refused with that reason instead of a bare amp error.
   ``browse/set_service_option`` option 19 adds a station (sid + mid + name, or
   the station playing on a pid) to HEOS Favorites, option 20 removes one (mid).
   Favorites live in the HEOS account, so the official app sees them too.
@@ -41,6 +47,7 @@ from __future__ import annotations
 import logging
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from typing import Any
 
 from ..heos.client import HeosClient
@@ -62,6 +69,25 @@ class SearchNotSupported(Exception):
     """The source answered a search with a system error (seen on DLNA servers)."""
 
 
+HEOS_SIGNED_OUT, SERVICE_SIGNED_OUT = "heos_signed_out", "service_signed_out"
+
+
+def unavailable_message(name: str, reason: str) -> str:
+    if reason == HEOS_SIGNED_OUT:
+        return f"{name} is not available: the amp is signed out of the HEOS account. Sign in under Settings → HEOS account."
+    return (f"{name} is not available: its login in the HEOS account has expired. "
+            f"Sign in to {name} again in the HEOS app (Music → {name}).")
+
+
+class ServiceUnavailable(Exception):
+    """A HEOS service (Amazon, Favorites) cannot be used right now."""
+
+    def __init__(self, source: dict[str, Any]) -> None:
+        super().__init__(source["message"])
+        self.sid = source["sid"]
+        self.reason = source["reason"]
+
+
 def _flag(value: Any) -> bool:
     return str(value).lower() in ("yes", "true", "1")
 
@@ -79,8 +105,10 @@ def _has_option(options: Any, option_id: int) -> bool:
 
 class LibraryService:
     def __init__(self, client: HeosClient, storage: Storage, images: ImageCache, *,
-                 ttl: float = 600.0, max_entries: int = 500) -> None:
+                 ttl: float = 600.0, max_entries: int = 500,
+                 signed_in: Callable[[], bool] = lambda: True) -> None:
         self.client = client
+        self.signed_in = signed_in  # is the amp signed in to the HEOS account?
         self.storage = storage
         self.images = images
         self.ttl = ttl
@@ -89,7 +117,8 @@ class LibraryService:
         client.add_event_listener(self._on_event)
 
     async def _on_event(self, msg: HeosMessage) -> None:
-        if msg.command == "event/sources_changed":
+        # Service availability follows the HEOS account and the links in it.
+        if msg.command in ("event/sources_changed", "event/user_changed"):
             self.clear_cache()
 
     def clear_cache(self) -> None:
@@ -173,33 +202,61 @@ class LibraryService:
         return result
 
     async def sources(self) -> list[dict[str, Any]]:
-        """Library home (F6.5): Favorites, available streaming services, DLNA servers.
+        """Library home (F6.5): Favorites, streaming services, DLNA servers.
 
         Any HEOS service that is signed in shows up here; adding one is
-        configuration in the HEOS account, not new code.
+        configuration in the HEOS account, not new code. A service that was
+        available before but is not now stays listed with ``available: false``,
+        a ``reason`` and a ``message`` (F6.6).
         """
         key = ("sources",)
         cached = self._cache.get(key)
         if cached and time.monotonic() - cached[0] < self.ttl:
             return cached[1]  # type: ignore[return-value]
         msg = await self.client.command("browse/get_music_sources")
+        known = self.storage.state.data.known_services
+        changed = False
         result: list[dict[str, Any]] = []
         for src in msg.payload or []:
             sid = int(src.get("sid", 0))
             available = _flag(src.get("available", "true"))
-            if sid == FAVORITES_SID and available:
-                result.append({"sid": sid, "name": src.get("name") or "Favorites", "kind": "favorites",
-                               "image_url": src.get("image_url") or ""})
-            elif src.get("type") == "music_service" and available:
-                result.append({"sid": sid, "name": src.get("name", ""), "kind": "service",
-                               "image_url": src.get("image_url") or "",
-                               "account": src.get("service_username")})
+            if sid == FAVORITES_SID:
+                entry = {"sid": sid, "name": src.get("name") or "Favorites", "kind": "favorites",
+                         "image_url": src.get("image_url") or ""}
+            elif src.get("type") == "music_service":
+                entry = {"sid": sid, "name": src.get("name", ""), "kind": "service",
+                         "image_url": src.get("image_url") or "",
+                         "account": src.get("service_username")}
+            else:
+                continue
+            if available:
+                remembered = {"name": entry["name"], "kind": entry["kind"], "image_url": entry["image_url"]}
+                if known.get(str(sid)) != remembered:
+                    known[str(sid)] = remembered
+                    changed = True
+                result.append({**entry, "available": True})
+            elif str(sid) in known:
+                # Only services used before; HEOS lists many the user never linked.
+                reason = SERVICE_SIGNED_OUT if self.signed_in() else HEOS_SIGNED_OUT
+                result.append({**entry, "account": None, "available": False, "reason": reason,
+                               "message": unavailable_message(entry["name"], reason)})
+        if changed:
+            self.storage.state.save()
         for server in await self.servers():
             result.append({"sid": server["sid"], "name": server["name"], "kind": "dlna",
-                           "image_url": server.get("image_url_remote") or ""})
+                           "image_url": server.get("image_url_remote") or "", "available": True})
         result = [self.images.localize(r) for r in result]
         self._cache[key] = (time.monotonic(), result)  # type: ignore[assignment]
         return result
+
+    async def ensure_available(self, sids: set[int] | list[int]) -> None:
+        """Raise ``ServiceUnavailable`` if one of these sources is a known service that is unavailable now."""
+        wanted = {int(sid) for sid in sids if sid is not None}
+        if not wanted or not any(str(sid) in self.storage.state.data.known_services for sid in wanted):
+            return  # DLNA servers and unknown sids: let the amp answer
+        for source in await self.sources():
+            if source["sid"] in wanted and not source["available"]:
+                raise ServiceUnavailable(source)
 
     async def tracks_of(self, item: dict[str, Any], limit: int = 500) -> list[dict[str, Any]]:
         """The queueable tracks of a container, as add_to_queue items (cid + mid), in order.

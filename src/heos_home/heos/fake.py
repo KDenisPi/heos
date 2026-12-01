@@ -175,6 +175,7 @@ class FakeHeosServer:
         self.players: dict[int, FakePlayer] = {-1234: FakePlayer(-1234, "Living room")}
         self.signed_in: str | None = "user@example.com"
         self.accounts: dict[str, str] = {"user@example.com": "s3cret & =%"}  # username -> password
+        self.amazon_linked = True  # the Amazon login kept in the HEOS account (False: expired)
         self.received: list[str] = []
         self.under_process_for: set[str] = {"browse/browse"}
         self.fail_next: dict[str, int] = {}  # command -> eid
@@ -543,14 +544,18 @@ class FakeHeosServer:
 
     # --------------------------------------------------------------- browse
     def _cmd_browse__get_music_sources(self, p: dict[str, str], w: asyncio.StreamWriter) -> tuple[str, Any]:
+        # Like the real amp: account services are unavailable while signed out.
+        account = "true" if self.signed_in else "false"
+        amazon = "true" if self.signed_in and self.amazon_linked else "false"
         return "", [
-            {"name": "Amazon Music", "image_url": f"{LOGO}/amazon.png", "type": "music_service", "sid": 13, "available": "true",
-             "service_username": "user@example.com"},
+            {"name": "Amazon Music", "image_url": f"{LOGO}/amazon.png", "type": "music_service", "sid": 13, "available": amazon,
+             **({"service_username": "user@example.com"} if amazon == "true" else {})},
+            {"name": "Pandora", "image_url": f"{LOGO}/pandora.png", "type": "music_service", "sid": 1, "available": "false"},
             {"name": "Local Music", "image_url": f"{LOGO}/musicsource_logo_servers.png", "type": "heos_server", "sid": 1024, "available": "true"},
             {"name": "Playlists", "image_url": "", "type": "heos_service", "sid": 1025, "available": "true"},
             {"name": "History", "image_url": "", "type": "heos_service", "sid": 1026, "available": "true"},
             {"name": "AUX Input", "image_url": f"{LOGO}/musicsource_logo_aux.png", "type": "heos_service", "sid": 1027, "available": "true"},
-            {"name": "Favorites", "image_url": "", "type": "heos_service", "sid": 1028, "available": "true"},
+            {"name": "Favorites", "image_url": "", "type": "heos_service", "sid": 1028, "available": account},
         ]
 
     def _cmd_browse__browse(self, p: dict[str, str], w: asyncio.StreamWriter) -> tuple[Any, ...]:

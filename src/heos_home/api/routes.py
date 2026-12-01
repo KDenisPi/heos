@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from .. import __version__
 from .app import Services
+from ..services.library import FAVORITES_SID
 
 
 def services(request: Request) -> Services:
@@ -370,6 +371,7 @@ async def get_queue(pid: int, svc: Services = Depends(services)) -> dict[str, An
 async def add_to_queue(pid: int, body: QueueAddBody, svc: Services = Depends(services)) -> dict[str, Any]:
     # A container is queued whole; if the amp rejects that, its tracks are added one by one.
     items = [i.model_dump() for i in body.items]
+    await svc.library.ensure_available({i["sid"] for i in items})
     added = await svc.players.add_to_queue(pid, items, body.mode, expand=svc.library.tracks_of)
     # Remember where each track came from, so the queue can be saved as a playlist (F4.1).
     await svc.playlists.remember_queued(items)
@@ -443,6 +445,7 @@ async def library_sources(svc: Services = Depends(services)) -> dict[str, Any]:
 @router.post("/players/{pid}/play-stream", tags=["library"], dependencies=write)
 async def play_stream(pid: int, body: PlayStreamBody, svc: Services = Depends(services)) -> dict[str, Any]:
     """Play an item whose ``play`` is "stream" (Amazon albums, playlists, stations). Replaces what is playing."""
+    await svc.library.ensure_available({body.sid})
     await svc.players.play_stream(pid, body.sid, body.mid, body.name, body.cid)
     return {"playing": body.name or body.mid}
 
@@ -451,6 +454,7 @@ async def play_stream(pid: int, body: PlayStreamBody, svc: Services = Depends(se
 async def play_favorite(pid: int, body: PlayFavoriteBody, svc: Services = Depends(services)) -> dict[str, Any]:
     """Play a HEOS Favorite (F6.4). The position is read fresh, so reordering in the app is safe."""
     svc.players.get(pid)
+    await svc.library.ensure_available({FAVORITES_SID})
     preset = await svc.library.favorite_preset(body.mid)
     await svc.players.play_preset(pid, preset)
     return {"preset": preset}
@@ -506,6 +510,7 @@ async def browse(
 
     ``playable`` tells whether the container itself can be queued as a whole.
     """
+    await svc.library.ensure_available({sid})
     return await svc.library.browse(sid, cid, start, count, refresh=refresh)
 
 

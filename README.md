@@ -24,7 +24,7 @@ Phase 1 backend (core):
 | Tablet PWA (React + MUI): now playing, volume, transport, queue with drag reorder, inputs, devices, power, settings | ✅ | §7 |
 | Queue sort: title / artist / album / random, asc/desc, fewest moves, retry on rejected moves | ✅ | F3.7 |
 | DLNA library: servers, folder browsing with paging and breadcrumb, play/queue tracks and folders, search where supported (filter fallback), 10 min cache, pinned folders, last folder | ✅ | F5.1–F5.5, F5.7 |
-| Amazon Music (browse, play streams, queue My Music tracks and albums) and HEOS Favorites (play, add, remove) | ✅ | F6.1–F6.5 |
+| Amazon Music (browse, play streams, queue My Music tracks and albums) and HEOS Favorites (play, add, remove); greyed out with the reason when signed out or expired | ✅ | F6.1–F6.6 |
 | Local playlists: save queue (name only), list, load (3 modes), edit, sort, rename, duplicate, delete, import/export .m3u8 | ✅ | F4.1–F4.5 |
 | HEOS account: sign in / out from Settings, password saved encrypted (optional), automatic re-sign-in after an amp reboot | ✅ | F7.1–F7.3 |
 | Re-match unresolved playlist items, phone layout | next | F4.6, phase 4 |
@@ -153,6 +153,20 @@ After an amp reboot, or a sign-out by another app, the service signs in again;
 a rejected password stops the retries until you sign in by hand. Signing out
 in this app forgets the saved password. Amazon logins are never handled here:
 they live in the HEOS account.
+
+Amazon (and HEOS Favorites) work only while the amp is signed in to the HEOS
+account, because the Amazon link is stored in that account. When the amp says
+a service is unavailable, the Source screen shows it greyed out with the
+reason, and plays on it are refused (409 `service_unavailable`) before the
+queue is touched:
+
+* "HEOS account signed out": sign in under Settings; with the password saved,
+  the service does it by itself within a minute.
+* "Sign-in expired": the Amazon link in the HEOS account was revoked (for
+  example after an Amazon password change). Sign in to Amazon again in the
+  HEOS app (Music → Amazon); the tile comes back by itself.
+
+Only services that worked here once are shown; ones never linked stay hidden.
 
 ## Deployment (Debian package)
 

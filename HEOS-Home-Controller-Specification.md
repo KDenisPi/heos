@@ -152,6 +152,7 @@ Navigation is folder-based, through the standard DLNA browse the HEOS CLI expose
 | F6.3 | Play and queue Amazon items. Catalog albums, playlists and stations are single `station` items (`…/#chunk`): they play with `browse/play_stream` and replace what is playing; they cannot be queued. "My Music" albums are containers of tracks: tracks queue like DLNA tracks, and the album's cid queues the whole album in one command. If the amp ever rejects a container, its tracks are added one by one | M |
 | F6.4 | HEOS Favorites (sid 1028): list, play with `browse/play_preset` (position read fresh before playing), add a station / Amazon album / playlist from Source or the playing station from Playing (`set_service_option` option 19), remove (option 20). Favorites live in the HEOS account, so the official app sees the same list; the amp sends no event when they change, so the app refreshes after its own changes and other changes appear within the cache time or on reload | S |
 | F6.5 | Generic source layer: the Source screen lists HEOS Favorites, every available `music_service` and the DLNA servers; each item carries `play` = `queue` / `stream` / `favorite`, so adding a second service is configuration, not new code | M |
+| F6.6 | Service sign-in state. Streaming logins (Amazon) live in the HEOS account, so the amp needs only to be signed in to it; there is no Amazon login in this app or in the CLI. A service seen available once is remembered (`state.json`) and, when `get_music_sources` reports it unavailable, shown greyed out on the Source screen with the reason: HEOS account signed out (link to Settings; F7.3 signs in again) or the service login in the account expired (re-link in the HEOS app). Browse, play, queue, Favorites and playlist loads on it answer 409 `service_unavailable` with that reason, before anything changes on the amp. Services never linked stay hidden. The screen refreshes on `sources_changed` and on HEOS sign-in / sign-out | S |
 | F6.6 | Candidate lossless service for classical, not chosen yet. HEOS supports Qobuz natively and through Qobuz Connect (since 2025), plus TIDAL and Deezer | C |
 
 Amazon is only available through the HEOS device's own integration; the app never talks to Amazon directly. What the CLI offers for Amazon was measured on the PM7000N (F6.2, F6.3, R2).
@@ -262,7 +263,7 @@ REST handles commands and queries, and one WebSocket pushes state. Base path `/a
 | POST | `/players/{pid}/queue/sort` | `{"by":"title\|artist\|album\|random","order":"asc\|desc"}`; progress as `queue_sort` events | F3.7 |
 | GET | `/sources` | Music sources incl. DLNA servers, Amazon | F5.1, F6 |
 | GET | `/library/servers` | DLNA servers | F5.1 |
-| GET | `/library/sources` | Library home: Favorites, streaming services, DLNA servers | F6.5 |
+| GET | `/library/sources` | Library home: Favorites, streaming services, DLNA servers; unavailable known services with `available: false`, `reason`, `message` | F6.5, F6.6 |
 | POST | `/players/{pid}/play-stream` | `{sid, mid, name}`: play an Amazon album/playlist/station | F6.3 |
 | POST | `/players/{pid}/play-favorite` | `{mid}`: play a HEOS Favorite | F6.4 |
 | GET/POST/DELETE | `/favorites` | Favorite media ids; add `{sid, mid, name}`; remove `?mid=` | F6.4 |

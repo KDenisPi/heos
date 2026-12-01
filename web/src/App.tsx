@@ -18,7 +18,7 @@ import { PlaylistsView } from "./views/PlaylistsView";
 import { QueueView } from "./views/QueueView";
 import { SettingsView } from "./views/SettingsView";
 
-function MainView({ view }: { view: View }) {
+function MainView({ view, onView }: { view: View; onView: (v: View) => void }) {
   switch (view) {
     case "now":
       return <PlayingView />;
@@ -31,7 +31,7 @@ function MainView({ view }: { view: View }) {
     case "settings":
       return <SettingsView />;
     case "source":
-      return <SourceView />;
+      return <SourceView onSettings={() => onView("settings")} />;
     case "playlists":
       return <PlaylistsView />;
   }
@@ -59,7 +59,7 @@ function Shell() {
         <StatusBanner />
         <PlaybackErrors />
         <PhoneShell view={view} onView={setView} landscape={landscape}>
-          <MainView view={view} />
+          <MainView view={view} onView={setView} />
         </PhoneShell>
       </Box>
     );
@@ -72,7 +72,7 @@ function Shell() {
       <Box sx={{ flex: 1, minHeight: 0, display: "grid", gridTemplateColumns: "80px minmax(0,1fr)" }}>
         <NavRail view={view} onView={setView} />
         <Box component="main" sx={{ minWidth: 0, minHeight: 0, overflowY: view === "queue" ? "hidden" : "auto", height: "100%" }}>
-          <MainView view={view} />
+          <MainView view={view} onView={setView} />
         </Box>
       </Box>
     </Box>

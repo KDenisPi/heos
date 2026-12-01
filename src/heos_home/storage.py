@@ -118,6 +118,9 @@ class State(BaseModel):
     last_host: str | None = None
     # sid -> breadcrumb of the last folder browsed on that server (F5.7)
     last_folder: dict[str, list[PathStep]] = Field(default_factory=dict)
+    # sid -> {"name", "kind", "image_url"} of every HEOS service (Amazon, Favorites, ...)
+    # seen available once, so it can be shown greyed out when it is not (F6.6)
+    known_services: dict[str, dict[str, str]] = Field(default_factory=dict)
 
 
 M = TypeVar("M", bound=BaseModel)

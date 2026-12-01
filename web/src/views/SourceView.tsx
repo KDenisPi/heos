@@ -6,6 +6,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import CloudIcon from "@mui/icons-material/Cloud";
+import SettingsIcon from "@mui/icons-material/Settings";
 import DnsIcon from "@mui/icons-material/Dns";
 import FolderIcon from "@mui/icons-material/Folder";
 import HistoryIcon from "@mui/icons-material/History";
@@ -120,9 +121,42 @@ function SourceIcon({ source }: { source: LibrarySource }) {
   );
 }
 
-function SourceHome({ onOpen }: { onOpen: (loc: Location) => void }) {
+/** A service used before that cannot be used now (F6.6): greyed out, with the reason and what to do. */
+function UnavailableSource({ source, onSettings }: { source: LibrarySource; onSettings?: () => void }) {
+  return (
+    <Box
+      sx={{ border: 1, borderColor: "divider", borderStyle: "dashed", borderRadius: 4, p: 2 }}
+      aria-disabled="true"
+    >
+      <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+        <Box sx={{ opacity: 0.4, filter: "grayscale(1)", display: "flex" }}>
+          <SourceIcon source={source} />
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="subtitle1" color="text.secondary" noWrap>{source.name}</Typography>
+          <Typography variant="caption" color="warning.main" component="div">
+            {source.reason === "heos_signed_out" ? "HEOS account signed out" : "Sign-in expired"}
+          </Typography>
+        </Box>
+      </Stack>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        {source.reason === "heos_signed_out"
+          ? "The amp is signed out of the HEOS account that holds this login. With the password saved in Settings it signs in again by itself within a minute."
+          : `The ${source.name} login kept in your HEOS account has expired. Sign in to ${source.name} again in the HEOS app (Music → ${source.name}); it appears here again by itself.`}
+      </Typography>
+      {source.reason === "heos_signed_out" && onSettings && (
+        <Button size="small" startIcon={<SettingsIcon />} onClick={onSettings} sx={{ mt: 1 }}>
+          HEOS account settings
+        </Button>
+      )}
+    </Box>
+  );
+}
+
+function SourceHome({ onOpen, onSettings }: { onOpen: (loc: Location) => void; onSettings?: () => void }) {
   const act = useAction();
   const heosConnected = useAppState((s) => s.heos.connected);
+  const sourcesVersion = useAppState((s) => s.sourcesVersion);
   const [sources, setSources] = useState<LibrarySource[] | null>(null);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [lastFolders, setLastFolders] = useState<Record<number, PathStep[]>>({});
@@ -138,7 +172,7 @@ function SourceHome({ onOpen }: { onOpen: (loc: Location) => void }) {
       setLastFolders(Object.fromEntries(entries));
     });
     api.shortcuts().then((r) => setShortcuts(r.shortcuts)).catch(() => undefined);
-  }, [act, heosConnected]);
+  }, [act, heosConnected, sourcesVersion]);
 
   const sourceName = (sid: number) => sources?.find((s) => s.sid === sid)?.name ?? "Source";
   const unpin = async (id: number) => {
@@ -160,6 +194,7 @@ function SourceHome({ onOpen }: { onOpen: (loc: Location) => void }) {
         ) : (
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}>
             {sources.map((s) => {
+              if (!s.available) return <UnavailableSource key={s.sid} source={s} onSettings={onSettings} />;
               const last = lastFolders[s.sid] ?? [];
               return (
                 <Box key={s.sid} sx={{ border: 1, borderColor: "divider", borderRadius: 4, bgcolor: "background.paper", overflow: "hidden" }}>
@@ -555,8 +590,8 @@ function Browser({ loc, onNavigate, onHome }: { loc: Location; onNavigate: (path
   );
 }
 
-export function SourceView() {
+export function SourceView({ onSettings }: { onSettings?: () => void }) {
   const [loc, setLoc] = useState<Location | null>(null);
-  if (!loc) return <SourceHome onOpen={setLoc} />;
+  if (!loc) return <SourceHome onOpen={setLoc} onSettings={onSettings} />;
   return <Browser loc={loc} onNavigate={(path) => setLoc({ ...loc, path })} onHome={() => setLoc(null)} />;
 }

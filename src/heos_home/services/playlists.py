@@ -454,6 +454,8 @@ class PlaylistService:
         skipped = len(playlist.items) - len(items)
         if not items:
             raise ValueError("no track in this playlist can be played (all unresolved)")
+        # Fail before touching the queue if Amazon (or another service) is signed out.
+        await self.library.ensure_available({i["sid"] for i in items})
         started = time.monotonic()
         commands = await self._plan_adds(items)
         total = len(commands) + 2

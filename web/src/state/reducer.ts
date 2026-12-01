@@ -24,6 +24,8 @@ export interface AppState {
   playlistLoad: Record<number, { id: string; done: number; total: number }>;
   /** Bumped when the device list should be refetched. */
   devicesVersion: number;
+  /** Bumped when music sources may have changed (sources_changed, HEOS sign-in or out). */
+  sourcesVersion: number;
   /** Wall-clock ms when the last progress event arrived, per pid (for interpolation). */
   progressAt: Record<number, number>;
   lastPlaybackError: { pid: number; error: string; at: number } | null;
@@ -42,6 +44,7 @@ export const initialState: AppState = {
   playlistsVersion: 0,
   playlistLoad: {},
   devicesVersion: 0,
+  sourcesVersion: 0,
   progressAt: {},
   lastPlaybackError: null,
 };
@@ -127,9 +130,15 @@ export function reduce(state: AppState, ev: ServerEvent, now = Date.now()): AppS
       const next = patchPlayer(state, ev.pid, { online: false });
       return patchDevice(next, ev.pid, (d) => ({ ...d, online: false }));
     }
-    case "account":
+    case "account": {
       // Player events carry only signed_in/username; the account service adds the rest.
-      return { ...state, account: { ...state.account, ...ev.data } };
+      const account = { ...state.account, ...ev.data };
+      // Amazon and Favorites come and go with the HEOS sign-in.
+      const sourcesVersion = state.sourcesVersion + (account.signed_in !== state.account.signed_in ? 1 : 0);
+      return { ...state, account, sourcesVersion };
+    }
+    case "sources_changed":
+      return { ...state, sourcesVersion: state.sourcesVersion + 1 };
     case "devices_changed":
     case "players_changed":
       return { ...state, devicesVersion: state.devicesVersion + 1 };
