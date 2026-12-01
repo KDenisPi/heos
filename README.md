@@ -142,11 +142,15 @@ or power request failed, 501 no power driver, 429 power switched too recently.
 
 ## HEOS account and saved password
 
-Settings → HEOS account: when the amp is signed out, **Sign in** opens the
-Denon account sign-in page (`https://www.denon.com/en-us/login?rurl=1`) in
-the external browser and you sign in there yourself; the card updates when
-the amp reports it is signed in. "Sign in through the amp instead" shows the
-older form, which signs the amp in or out over the CLI (`system/sign_in`).
+Settings → HEOS account shows the **amp's** HEOS sign-in (`system/check_account`
+and `user_changed` events); Sign out signs the amp out. To sign the amp in,
+use the HEOS app; the card updates by itself. "Denon account page" opens
+`https://www.denon.com/en-us/login?rurl=1` in the external browser, for
+managing the account and its password: that website session is independent
+of the amp (checked: signing out there leaves the amp signed in). "Sign in
+through the amp" shows the CLI form (`system/sign_in`) for accounts the amp
+accepts. Password fields have a "Show password" box; a saved password is
+never sent back to the browser.
 
 **Checked 2026-12-01 on the PM7000N (fw 3.139.175):** the amp's CLI refused
 our account's correct password (eid 6 "Invalid credentials"), also with a

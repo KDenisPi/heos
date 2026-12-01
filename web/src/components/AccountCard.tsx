@@ -50,6 +50,14 @@ export function AccountCard() {
   const [editing, setEditing] = useState(false);
   // Signed out: the amp's own password form is behind a link; the main button opens the browser.
   const [ampForm, setAmpForm] = useState(false);
+  // Show the typed password (it never leaves this field except to the server).
+  const [showPassword, setShowPassword] = useState(false);
+  const showToggle = (
+    <FormControlLabel
+      control={<Checkbox size="small" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />}
+      label="Show password"
+    />
+  );
   const notify = useNotify();
 
   const signIn = async () => {
@@ -107,7 +115,7 @@ export function AccountCard() {
                 <>
                   <TextField
                     label="Password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -119,6 +127,7 @@ export function AccountCard() {
                     error={error !== null}
                     helperText={error ?? `Password of ${account.username}; the amp checks it before it is saved`}
                   />
+                  {showToggle}
                   <Typography variant="body2" color="text.secondary">
                     Saving lets the server sign the amp in again after a reboot. {HEOS_APP_HINT}
                   </Typography>
@@ -163,14 +172,15 @@ export function AccountCard() {
                 account that holds their logins.
               </Typography>
               <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
-                <Button variant="contained" startIcon={<OpenInNewIcon />} onClick={() => openInDefaultBrowser(HEOS_LOGIN_URL)}>
-                  Sign in
+                <Button variant="outlined" startIcon={<OpenInNewIcon />} onClick={() => openInDefaultBrowser(HEOS_LOGIN_URL)}>
+                  Denon account page
                 </Button>
-                {!ampForm && <Button onClick={() => setAmpForm(true)}>Sign in through the amp instead</Button>}
+                {!ampForm && <Button onClick={() => setAmpForm(true)}>Sign in through the amp</Button>}
               </Stack>
               <Typography variant="body2" color="text.secondary">
-                Opens the Denon account sign-in page in your browser; sign in there yourself. This page updates when the
-                amp reports that it is signed in.
+                To sign the amp in, use the HEOS app; this card updates as soon as the amp reports it. The Denon account page
+                (opens in your browser) is for managing the account and its password; signing in or out there does not change
+                the amp.
               </Typography>
               {ampForm && (
                 <>
@@ -184,7 +194,7 @@ export function AccountCard() {
                   />
                   <TextField
                     label="Password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -196,6 +206,7 @@ export function AccountCard() {
                     error={error !== null}
                     helperText={error ?? " "}
                   />
+                  {showToggle}
                   <FormControlLabel
                     control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
                     label="Remember on the server (encrypted) and sign in again after an amp reboot"

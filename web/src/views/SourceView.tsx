@@ -143,13 +143,13 @@ function UnavailableSource({ source, onSettings }: { source: LibrarySource; onSe
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {source.reason === "heos_signed_out"
-          ? "The amp is signed out of the HEOS account that holds this login. Sign in on the Denon account page (opens in your browser) or with the HEOS app."
+          ? "The amp is signed out of the HEOS account that holds this login. Sign the amp in with the HEOS app; this tile comes back by itself."
           : `The ${source.name} login kept in your HEOS account has expired. Sign in to ${source.name} again in the HEOS app (Music → ${source.name}); it appears here again by itself.`}
       </Typography>
       {source.reason === "heos_signed_out" && (
         <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, flexWrap: "wrap" }}>
-          <Button size="small" variant="outlined" startIcon={<OpenInNewIcon />} onClick={() => openInDefaultBrowser(HEOS_LOGIN_URL)}>
-            Sign in
+          <Button size="small" startIcon={<OpenInNewIcon />} onClick={() => openInDefaultBrowser(HEOS_LOGIN_URL)}>
+            Denon account page
           </Button>
           {onSettings && (
             <Button size="small" startIcon={<SettingsIcon />} onClick={onSettings}>
