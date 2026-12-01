@@ -38,7 +38,7 @@ and firmware the service is checked against here.
 
 | Model | Firmware | Network | Checked | What was checked |
 | --- | --- | --- | --- | --- |
-| Marantz PM7000N | 3.139.175 | Wi-Fi | 2026-11-23 | SSDP discovery, CLI connect, `player/get_players`; power state read and on/off switch via UPnP ACT (port 60006); `move_queue_item` semantics and queue sort; DLNA browse, paging, add folder/track to queue (NAS: search unsupported, eid 12); settings page `https://<ip>/settings/` and `get_config` types 6/7/11/34/35; Amazon browse, Favorites, queue Amazon track and album; station playback confirmed by ear; add/remove HEOS Favorite; stream format via AVTransport `GetPositionInfo` (Amazon: AAC, 253816 bit/s, 44.1 kHz) |
+| Marantz PM7000N | 3.139.175 | Wi-Fi | 2026-11-23 | SSDP discovery, CLI connect, `player/get_players`; power state read and on/off switch via UPnP ACT (port 60006); `move_queue_item` semantics and queue sort; DLNA browse, paging, add folder/track to queue (NAS: search unsupported, eid 12); settings page `https://<ip>/settings/` and `get_config` types 6/7/11/34/35; `system/sign_in` refuses the account's correct password (eid 6) while the HEOS app signs in; Amazon browse, Favorites, queue Amazon track and album; station playback confirmed by ear; add/remove HEOS Favorite; stream format via AVTransport `GetPositionInfo` (Amazon: AAC, 253816 bit/s, 44.1 kHz) |
 
 The fake device (`heos_home/heos/fake.py`) reports firmware 3.84.410; that is a
 placeholder, not a tested real version.
@@ -142,7 +142,15 @@ or power request failed, 501 no power driver, 429 power switched too recently.
 
 ## HEOS account and saved password
 
-Settings → HEOS account signs the amp in or out (`system/sign_in`). If the
+Settings → HEOS account signs the amp in or out (`system/sign_in`).
+
+**Checked 2026-12-01 on the PM7000N (fw 3.139.175):** the amp's CLI refused
+our account's correct password (eid 6 "Invalid credentials"), also with a
+password of only letters, digits and `-`, while the HEOS app's browser login
+worked. So newer HEOS accounts may have to be signed in with the HEOS app;
+Settings then says so when the amp refuses a password. Special characters
+were ruled out as the cause (`+` sent raw, as `%2B`, `%2b`, `\+`, `%252B`).
+A failed CLI sign-in does not sign the amp out. If the
 amp is already signed in (for example by the HEOS app), enter the password
 there and press "Save on server": the service signs in again with it, so a
 wrong password is rejected before anything is stored. With "Remember" (or
@@ -201,14 +209,14 @@ environment once.
 Build (on the PC; needs Node for the web app):
 
 ```bash
-deploy/build-deb.sh               # -> build/heos-home_0.2.0_all.deb
+deploy/build-deb.sh               # -> build/heos-home_0.2.1_all.deb
 deploy/build-deb.sh --skip-web    # reuse the existing web/dist
 ```
 
 Install on the Pi:
 
 ```bash
-sudo apt install ./heos-home_0.2.0_all.deb   # user, folders, key, service
+sudo apt install ./heos-home_0.2.1_all.deb   # user, folders, key, service
 sudo /opt/heos-home/setup-env.sh             # once: Python environment, starts the service
 ```
 

@@ -141,7 +141,7 @@ function UnavailableSource({ source, onSettings }: { source: LibrarySource; onSe
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {source.reason === "heos_signed_out"
-          ? "The amp is signed out of the HEOS account that holds this login. With the password saved in Settings it signs in again by itself within a minute."
+          ? "The amp is signed out of the HEOS account that holds this login. Sign in with the HEOS app (or, if your account allows it, under Settings → HEOS account)."
           : `The ${source.name} login kept in your HEOS account has expired. Sign in to ${source.name} again in the HEOS app (Music → ${source.name}); it appears here again by itself.`}
       </Typography>
       {source.reason === "heos_signed_out" && onSettings && (

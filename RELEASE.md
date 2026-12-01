@@ -5,6 +5,21 @@ One section per release, newest first. The version is in `pyproject.toml`,
 `heos-home_<version>_all.deb` (see README → Deployment). Spec references
 (F…) point to `HEOS-Home-Controller-Specification.md`.
 
+## 0.2.1 — 2026-12-01
+
+Branch `release_0-2-1`. Install the new `.deb` over 0.2.0; no
+`setup-env.sh` needed.
+
+- **HEOS sign-in: clear message when the amp refuses the password.** On the
+  PM7000N the amp's CLI refused the account's correct password (eid 6
+  "Invalid credentials") while the HEOS app's browser login worked, also with
+  a password of only letters, digits and `-`. Special characters were ruled
+  out. Settings now says, on that error and under the sign-in forms, that
+  newer HEOS accounts can only be signed in with the HEOS app.
+- Source: the greyed Amazon / Favorites tile (HEOS account signed out) now
+  points to the HEOS app first, Settings second.
+- README and spec (F7.2) record the finding.
+
 ## 0.2.0 — 2026-12-01
 
 Branch `release_0-2-0`. Install the new `.deb` over 0.1.x; `setup-env.sh`

@@ -74,7 +74,8 @@ HEOS_SIGNED_OUT, SERVICE_SIGNED_OUT = "heos_signed_out", "service_signed_out"
 
 def unavailable_message(name: str, reason: str) -> str:
     if reason == HEOS_SIGNED_OUT:
-        return f"{name} is not available: the amp is signed out of the HEOS account. Sign in under Settings → HEOS account."
+        return (f"{name} is not available: the amp is signed out of the HEOS account. "
+                "Sign in with the HEOS app (or under Settings → HEOS account, if the amp accepts the password there).")
     return (f"{name} is not available: its login in the HEOS account has expired. "
             f"Sign in to {name} again in the HEOS app (Music → {name}).")
 

@@ -19,6 +19,17 @@ import { ApiError, api } from "../api/client";
 import { useAction, useNotify } from "../notify";
 import { useAppState } from "../state/store";
 
+/** Shown when the amp refuses a password (eid 6), and as a note under the forms. */
+const HEOS_APP_HINT =
+  "Newer HEOS accounts can only be signed in with the HEOS app: the amp refuses their password here, " +
+  "even a correct one. Sign in in the HEOS app; the amp then stays signed in.";
+
+function signInError(err: unknown): string {
+  const text = err instanceof ApiError || err instanceof Error ? err.message : String(err);
+  if (err instanceof ApiError && err.extra.eid === 6) return `${text}. ${HEOS_APP_HINT}`;
+  return text;
+}
+
 /**
  * HEOS account (F7): sign in / out on the amp. The password goes only to the
  * service, which can keep it encrypted for automatic re-sign-in after a reboot.
@@ -45,7 +56,7 @@ export function AccountCard() {
       await api.signIn(username.trim(), password, remember);
       setPassword("");
     } catch (err) {
-      setError(err instanceof ApiError || err instanceof Error ? err.message : String(err));
+      setError(signInError(err));
     } finally {
       setBusy(false);
     }
@@ -65,7 +76,7 @@ export function AccountCard() {
       setEditing(false);
       notify("Password saved on the server", "success");
     } catch (err) {
-      setError(err instanceof ApiError || err instanceof Error ? err.message : String(err));
+      setError(signInError(err));
     } finally {
       setBusy(false);
     }
@@ -104,6 +115,9 @@ export function AccountCard() {
                     error={error !== null}
                     helperText={error ?? `Password of ${account.username}; the amp checks it before it is saved`}
                   />
+                  <Typography variant="body2" color="text.secondary">
+                    Saving lets the server sign the amp in again after a reboot. {HEOS_APP_HINT}
+                  </Typography>
                   <Stack direction="row" spacing={1}>
                     <Button variant="contained" onClick={savePassword} disabled={!heosConnected || busy || !password}>
                       {busy ? "Checking…" : "Save on server"}
@@ -170,6 +184,7 @@ export function AccountCard() {
                 control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
                 label="Remember on the server (encrypted) and sign in again after an amp reboot"
               />
+              <Typography variant="body2" color="text.secondary">{HEOS_APP_HINT}</Typography>
               <Stack direction="row">
                 <Button variant="contained" onClick={signIn} disabled={!heosConnected || busy || !username.trim() || !password}>
                   {busy ? "Signing in…" : "Sign in"}
