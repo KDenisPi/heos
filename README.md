@@ -4,6 +4,7 @@ Local-only controller for HEOS devices (Marantz PM7000N first). One Python
 service on the Raspberry Pi holds the only HEOS CLI connection and serves a
 REST + WebSocket API (and, later, the PWA). See
 [HEOS-Home-Controller-Specification.md](HEOS-Home-Controller-Specification.md).
+Changes per release: [RELEASE.md](RELEASE.md).
 
 ## Status
 

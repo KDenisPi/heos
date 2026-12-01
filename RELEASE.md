@@ -1,0 +1,76 @@
+# Releases
+
+One section per release, newest first. The version is in `pyproject.toml`,
+`src/heos_home/__init__.py` and `web/package.json`; the package is
+`heos-home_<version>_all.deb` (see README → Deployment). Spec references
+(F…) point to `HEOS-Home-Controller-Specification.md`.
+
+## 0.2.0 — 2026-12-01
+
+Branch `release_0-2-0`. Install the new `.deb` over 0.1.x; `setup-env.sh`
+does not need to run again (requirements unchanged). Data, settings and the
+saved password are kept.
+
+Changes:
+
+- **Phone, Playing screen fits without scrolling.** The cover shrinks to the
+  space left above the title, progress, transport and volume. Tablet layout
+  unchanged.
+- **Stream format on the Playing screen** (F3.4a): codec, bitrate, sample
+  rate and bit depth (`AAC · 254 kbit · 44.1 KHz`), next to the progress bar,
+  while playing or paused. Read from the amp's UPnP AVTransport
+  (`GetPositionInfo`), since the HEOS CLI does not report it. New WebSocket
+  event `stream`.
+- **Save the HEOS password while the amp is already signed in** (F7.2).
+  Settings → HEOS account shows a password field and "Save on server"; the
+  amp checks the password before it is stored encrypted. Also "Change saved
+  password".
+- **Amazon and HEOS Favorites shown greyed out when unavailable** (F6.6),
+  with the reason: the HEOS account is signed out (link to Settings; automatic
+  sign-in fixes it) or the Amazon login in the HEOS account expired (re-link in
+  the HEOS app). Plays, browsing, queue adds and playlist loads on them are
+  refused with that reason (409 `service_unavailable`) before the queue is
+  touched. Only services that worked once are listed; never-linked ones stay
+  hidden.
+- **Amp settings page** (F8.3, F8.4, F8.6). The amp's own page
+  `https://<amp-ip>/settings/`: Devices → "Amp settings page" opens it in the
+  default browser (on an installed Android app through an intent), "Copy link"
+  copies it. Devices shows the amp's network read from that page (Wi-Fi
+  network, IP, DHCP, gateway, DNS, CLI port). When the HEOS connection stays
+  down, the banner says why: "Enable CLI Port" is off on the amp, or the amp
+  does not answer at all (with the factory-reset hint). New endpoint
+  `GET /devices/{pid}/network`, new WebSocket event `diagnosis`.
+- README: new section on the amp's settings page and factory reset.
+
+Checked on the real amp (PM7000N, firmware 3.139.175), read-only: stream
+format of an Amazon stream, the settings page and its network/CLI values.
+Not yet checked on real devices: the phone Playing screen, the Android
+"default browser" button, the greyed Amazon tile.
+
+## 0.1.1 — 2026-11-26
+
+- Log folder `/var/log/heos-home` readable by all users (0755), so logs can
+  be read without sudo.
+
+## 0.1.0 — 2026-11-26
+
+First release for the Raspberry Pi 3 Model B (Raspbian 13 trixie).
+
+- HEOS CLI client: one connection, serialized commands, events, heartbeat,
+  reconnect; SSDP discovery, manual IPs, IP override.
+- Playback: transport, volume (slider, − / +, maximum from Settings), mute,
+  shuffle / repeat, inputs, now playing with progress.
+- Queue: list, add (now / next / end / replace), drag reorder, remove, clear;
+  sort by title, artist, album or random.
+- Power on / standby and power state via UPnP ACT.
+- DLNA library: browsing with paging, play and queue tracks and folders,
+  search where supported, pinned folders, last folder.
+- Amazon Music and HEOS Favorites: browse, play, add / remove Favorites.
+- Local playlists (M3U8): save queue, load, edit, sort, import / export.
+- HEOS account sign-in from the app; password saved encrypted; automatic
+  re-sign-in after an amp reboot.
+- Tablet PWA (both orientations) and phone layout (portrait); on the phone
+  the volume changes only by dragging the slider handle.
+- Logging: plain text, daily rotated file, 7 days kept.
+- Debian package `heos-home_<version>_all.deb` and the one-time
+  `setup-env.sh` for the Python environment.
