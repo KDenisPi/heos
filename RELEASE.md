@@ -5,6 +5,12 @@ One section per release, newest first. The version is in `pyproject.toml`,
 `heos-home_<version>_all.deb` (see README → Deployment). Spec references
 (F…) point to `HEOS-Home-Controller-Specification.md`.
 
+## 0.2.2 — in progress
+
+Branch `release_0-2-2`.
+
+- (changes to come)
+
 ## 0.2.1 — 2026-12-01
 
 Branch `release_0-2-1`. Install the new `.deb` over 0.2.0; no
