@@ -27,7 +27,12 @@ function inputLabel(input: string): string {
   return input.replace(/^inputs\//, "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function NowPlaying({ player, compact = false }: { player: PlayerState; compact?: boolean }) {
+/**
+ * compact: small row for the mini-player.
+ * fill: the phone's Playing screen; the column takes the given height and the
+ * cover shrinks to the space left, so the controls fit without scrolling.
+ */
+export function NowPlaying({ player, compact = false, fill = false }: { player: PlayerState; compact?: boolean; fill?: boolean }) {
   const act = useAction();
   const progressAt = useAppState((s) => s.progressAt[player.pid]);
   const now = useNow(player.state === "play");
@@ -59,31 +64,33 @@ export function NowPlaying({ player, compact = false }: { player: PlayerState; c
   };
 
   const coverSize = compact ? 96 : "100%";
+  const coverContent = np.image_url ? (
+    <Box component="img" src={np.image_url} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+  ) : isInput ? (
+    <InputIcon sx={{ fontSize: compact ? 40 : fill ? 72 : 96, color: "text.secondary" }} />
+  ) : (
+    <MusicNoteIcon sx={{ fontSize: compact ? 40 : fill ? 72 : 96, color: "text.secondary" }} />
+  );
+  const coverLook = { borderRadius: 3, overflow: "hidden", bgcolor: "action.hover", display: "grid", placeItems: "center" } as const;
   return (
-    <Stack spacing={2} sx={{ p: 2 }}>
-      <Stack direction={compact ? "row" : "column"} spacing={2} sx={{ alignItems: compact ? "center" : "stretch" }}>
-        <Box
-          sx={{
-            width: coverSize,
-            maxWidth: compact ? 96 : 420,
-            aspectRatio: "1 / 1",
-            alignSelf: "center",
-            borderRadius: 3,
-            overflow: "hidden",
-            bgcolor: "action.hover",
-            display: "grid",
-            placeItems: "center",
-            flexShrink: 0,
-          }}
-        >
-          {np.image_url ? (
-            <Box component="img" src={np.image_url} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
-          ) : isInput ? (
-            <InputIcon sx={{ fontSize: compact ? 40 : 96, color: "text.secondary" }} />
-          ) : (
-            <MusicNoteIcon sx={{ fontSize: compact ? 40 : 96, color: "text.secondary" }} />
-          )}
-        </Box>
+    <Stack spacing={fill ? 1.5 : 2} sx={{ p: 2, ...(fill && { height: "100%", boxSizing: "border-box" }) }}>
+      <Stack
+        direction={compact ? "row" : "column"}
+        spacing={fill ? 1.5 : 2}
+        sx={{ alignItems: compact ? "center" : "stretch", ...(fill && { flex: 1, minHeight: 0 }) }}
+      >
+        {fill ? (
+          // A size container: the square cover is as big as the free space allows.
+          <Box sx={{ flex: 1, minHeight: 96, containerType: "size", display: "grid", placeItems: "center" }}>
+            <Box sx={{ ...coverLook, width: "min(100cqw, 100cqh, 420px)", height: "min(100cqw, 100cqh, 420px)" }}>
+              {coverContent}
+            </Box>
+          </Box>
+        ) : (
+          <Box sx={{ ...coverLook, width: coverSize, maxWidth: compact ? 96 : 420, aspectRatio: "1 / 1", alignSelf: "center", flexShrink: 0 }}>
+            {coverContent}
+          </Box>
+        )}
         <Box sx={{ minWidth: 0, textAlign: compact ? "left" : "center" }}>
           <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", justifyContent: compact ? "flex-start" : "center" }}>
             <Typography variant={compact ? "subtitle1" : "h6"} noWrap title={title}>

@@ -329,7 +329,7 @@ The primary layout is tablet landscape (1920 x 1200 px, about 1280 x 800 dp at t
 Power is always per device: there is no app-wide power button, since each HEOS device has its own power state.
 7. **Settings:** HEOS account sign-in, theme, default device, backup/restore of config and playlists, about/version.
 
-**Phone layout:** a device whose shortest screen side is under 600 dp is a phone (tablets keep the rail in both orientations). Phones are portrait only: the installed PWA locks the orientation, a browser tab turned sideways shows "turn your phone upright". Layout: top bar with the device switcher (per-device power) and Devices / Settings buttons, the current screen, a mini-player bar (cover, title, play/pause, next; tap opens Playing; hidden on Playing) and bottom navigation (Playing · Queue · Source · Playlists · Inputs).
+**Phone layout:** a device whose shortest screen side is under 600 dp is a phone (tablets keep the rail in both orientations). Phones are portrait only: the installed PWA locks the orientation, a browser tab turned sideways shows "turn your phone upright". Layout: top bar with the device switcher (per-device power) and Devices / Settings buttons, the current screen, a mini-player bar (cover, title, play/pause, next; tap opens Playing; hidden on Playing) and bottom navigation (Playing · Queue · Source · Playlists · Inputs). On the phone, Playing fits the screen without scrolling: the cover shrinks to the space left above the title, progress, transport and volume.
 
 **Interaction rules**
 
