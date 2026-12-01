@@ -14,7 +14,9 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useState } from "react";
+import { HEOS_LOGIN_URL, openInDefaultBrowser } from "../ampSettings";
 import { ApiError, api } from "../api/client";
 import { useAction, useNotify } from "../notify";
 import { useAppState } from "../state/store";
@@ -46,6 +48,8 @@ export function AccountCard() {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // Signed in: the form that saves (or changes) the password on the server.
   const [editing, setEditing] = useState(false);
+  // Signed out: the amp's own password form is behind a link; the main button opens the browser.
+  const [ampForm, setAmpForm] = useState(false);
   const notify = useNotify();
 
   const signIn = async () => {
@@ -158,38 +162,52 @@ export function AccountCard() {
                 The amp is signed out. Streaming services such as Amazon Music work only while it is signed in to the HEOS
                 account that holds their logins.
               </Typography>
-              <TextField
-                label="HEOS account (e-mail)"
-                type="email"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                autoComplete="off"
-                size="small"
-              />
-              <TextField
-                label="Password"
-                type="password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError(null);
-                }}
-                onKeyDown={(e) => e.key === "Enter" && signIn()}
-                autoComplete="off"
-                size="small"
-                error={error !== null}
-                helperText={error ?? " "}
-              />
-              <FormControlLabel
-                control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
-                label="Remember on the server (encrypted) and sign in again after an amp reboot"
-              />
-              <Typography variant="body2" color="text.secondary">{HEOS_APP_HINT}</Typography>
-              <Stack direction="row">
-                <Button variant="contained" onClick={signIn} disabled={!heosConnected || busy || !username.trim() || !password}>
-                  {busy ? "Signing in…" : "Sign in"}
+              <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+                <Button variant="contained" startIcon={<OpenInNewIcon />} onClick={() => openInDefaultBrowser(HEOS_LOGIN_URL)}>
+                  Sign in
                 </Button>
+                {!ampForm && <Button onClick={() => setAmpForm(true)}>Sign in through the amp instead</Button>}
               </Stack>
+              <Typography variant="body2" color="text.secondary">
+                Opens the Denon account sign-in page in your browser; sign in there yourself. This page updates when the
+                amp reports that it is signed in.
+              </Typography>
+              {ampForm && (
+                <>
+                  <TextField
+                    label="HEOS account (e-mail)"
+                    type="email"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    autoComplete="off"
+                    size="small"
+                  />
+                  <TextField
+                    label="Password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError(null);
+                    }}
+                    onKeyDown={(e) => e.key === "Enter" && signIn()}
+                    autoComplete="off"
+                    size="small"
+                    error={error !== null}
+                    helperText={error ?? " "}
+                  />
+                  <FormControlLabel
+                    control={<Checkbox checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
+                    label="Remember on the server (encrypted) and sign in again after an amp reboot"
+                  />
+                  <Typography variant="body2" color="text.secondary">{HEOS_APP_HINT}</Typography>
+                  <Stack direction="row">
+                    <Button variant="contained" onClick={signIn} disabled={!heosConnected || busy || !username.trim() || !password}>
+                      {busy ? "Signing in…" : "Sign in through the amp"}
+                    </Button>
+                  </Stack>
+                </>
+              )}
             </>
           )}
         </Stack>

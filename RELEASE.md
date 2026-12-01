@@ -16,8 +16,12 @@ Branch `release_0-2-1`. Install the new `.deb` over 0.2.0; no
   a password of only letters, digits and `-`. Special characters were ruled
   out. Settings now says, on that error and under the sign-in forms, that
   newer HEOS accounts can only be signed in with the HEOS app.
-- Source: the greyed Amazon / Favorites tile (HEOS account signed out) now
-  points to the HEOS app first, Settings second.
+- **Sign in opens the browser.** Settings → HEOS account → "Sign in" opens
+  the Denon account sign-in page (`https://www.denon.com/en-us/login?rurl=1`)
+  in the external browser; the user signs in there. The amp's own password
+  form is still there behind "Sign in through the amp instead".
+- Source: the greyed Amazon / Favorites tile (HEOS account signed out) has
+  the same "Sign in" button and points to the Denon page or the HEOS app.
 - README and spec (F7.2) record the finding.
 
 ## 0.2.0 — 2026-12-01

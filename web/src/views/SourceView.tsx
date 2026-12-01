@@ -6,6 +6,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutlined";
 import CloudIcon from "@mui/icons-material/Cloud";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import SettingsIcon from "@mui/icons-material/Settings";
 import DnsIcon from "@mui/icons-material/Dns";
 import FolderIcon from "@mui/icons-material/Folder";
@@ -43,6 +44,7 @@ import {
 } from "@mui/material";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api } from "../api/client";
+import { HEOS_LOGIN_URL, openInDefaultBrowser } from "../ampSettings";
 import type { AddMode, LibraryItem, LibrarySource, PathStep, QueueAddItem, Shortcut } from "../api/types";
 import { ActionButton, QueueActions } from "../components/ActionButton";
 import { useDeviceClass } from "../hooks/useDeviceClass";
@@ -141,13 +143,20 @@ function UnavailableSource({ source, onSettings }: { source: LibrarySource; onSe
       </Stack>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
         {source.reason === "heos_signed_out"
-          ? "The amp is signed out of the HEOS account that holds this login. Sign in with the HEOS app (or, if your account allows it, under Settings → HEOS account)."
+          ? "The amp is signed out of the HEOS account that holds this login. Sign in on the Denon account page (opens in your browser) or with the HEOS app."
           : `The ${source.name} login kept in your HEOS account has expired. Sign in to ${source.name} again in the HEOS app (Music → ${source.name}); it appears here again by itself.`}
       </Typography>
-      {source.reason === "heos_signed_out" && onSettings && (
-        <Button size="small" startIcon={<SettingsIcon />} onClick={onSettings} sx={{ mt: 1 }}>
-          HEOS account settings
-        </Button>
+      {source.reason === "heos_signed_out" && (
+        <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, flexWrap: "wrap" }}>
+          <Button size="small" variant="outlined" startIcon={<OpenInNewIcon />} onClick={() => openInDefaultBrowser(HEOS_LOGIN_URL)}>
+            Sign in
+          </Button>
+          {onSettings && (
+            <Button size="small" startIcon={<SettingsIcon />} onClick={onSettings}>
+              HEOS account settings
+            </Button>
+          )}
+        </Stack>
       )}
     </Box>
   );

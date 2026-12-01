@@ -1,5 +1,8 @@
 // The amp's own settings page (https://<ip>/settings/) and how to open it.
 
+/** Denon's account sign-in page; the user signs in there in the external browser. */
+export const HEOS_LOGIN_URL = "https://www.denon.com/en-us/login?rurl=1";
+
 export function ampSettingsUrl(ip: string): string {
   return `https://${ip}/settings/`;
 }
