@@ -10,7 +10,21 @@ import SkipPreviousIcon from "@mui/icons-material/SkipPrevious";
 import StarIcon from "@mui/icons-material/Star";
 import StarBorderIcon from "@mui/icons-material/StarBorder";
 import StopIcon from "@mui/icons-material/Stop";
-import { Box, IconButton, LinearProgress, Stack, Tooltip, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  ButtonBase,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  LinearProgress,
+  Stack,
+  Tooltip,
+  Typography,
+} from "@mui/material";
+import { useState } from "react";
 import { api } from "../api/client";
 import type { PlayerState, Repeat } from "../api/types";
 import { useFavorites } from "../hooks/useFavorites";
@@ -20,6 +34,11 @@ import { livePosition } from "../state/reducer";
 import { store, useAppState } from "../state/store";
 import { formatStream, formatTime } from "../theme";
 import { VolumeControl } from "./VolumeControl";
+
+/** Clamp text to a number of lines (long track names wrap instead of being cut after one line). */
+function clampLines(lines: number) {
+  return { display: "-webkit-box", WebkitLineClamp: lines, WebkitBoxOrient: "vertical", overflow: "hidden", wordBreak: "break-word" } as const;
+}
 
 const NEXT_REPEAT: Record<Repeat, Repeat> = { off: "on_all", on_all: "on_one", on_one: "off" };
 
@@ -50,6 +69,16 @@ export function NowPlaying({ player, compact = false, fill = false }: { player: 
   const stationName = np.station || np.song || "station";
   // The amp keeps the last track's format after a stop, so show it only while playing or paused.
   const streamText = player.state === "stop" ? "" : formatStream(player.stream);
+  // Full track details (names too long for the screen); not in the compact mini-player.
+  const [details, setDetails] = useState(false);
+  const canShowDetails = !compact && !isInput && Boolean(np.song || np.station);
+  const detailRows: [string, string | undefined][] = [
+    ["Title", np.song],
+    ["Station", np.type === "station" && np.station !== np.song ? np.station : undefined],
+    ["Artist", np.artist],
+    ["Album", np.album],
+    ["Format", streamText || undefined],
+  ];
 
   const transport = (action: "play" | "pause" | "stop" | "next" | "prev") => {
     if (action === "play" || action === "pause" || action === "stop") store.patchPlayer(pid, { state: action });
@@ -95,9 +124,22 @@ export function NowPlaying({ player, compact = false, fill = false }: { player: 
         )}
         <Box sx={{ minWidth: 0, textAlign: compact ? "left" : "center" }}>
           <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", justifyContent: compact ? "flex-start" : "center" }}>
-            <Typography variant={compact ? "subtitle1" : "h6"} noWrap title={title}>
-              {title}
-            </Typography>
+            {compact ? (
+              <Typography variant="subtitle1" noWrap title={title}>
+                {title}
+              </Typography>
+            ) : (
+              <ButtonBase
+                onClick={() => setDetails(true)}
+                disabled={!canShowDetails}
+                aria-label="Show full track details"
+                sx={{ minWidth: 0, borderRadius: 1, px: 0.5 }}
+              >
+                <Typography variant="h6" title={title} sx={{ ...clampLines(2), lineHeight: 1.3, textAlign: "center" }}>
+                  {title}
+                </Typography>
+              </ButtonBase>
+            )}
             {isStation && (
               <Tooltip title={isFavorite ? "Remove from HEOS Favorites" : "Add to HEOS Favorites"}>
                 <IconButton
@@ -116,7 +158,14 @@ export function NowPlaying({ player, compact = false, fill = false }: { player: 
           {np.type === "station" && np.station && np.station !== title && (
             <Typography variant="body2" color="text.secondary" noWrap>{np.station}</Typography>
           )}
-          <Typography variant="body2" color="text.secondary" noWrap title={subtitle}>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            noWrap
+            title={subtitle}
+            onClick={canShowDetails ? () => setDetails(true) : undefined}
+            sx={{ cursor: canShowDetails ? "pointer" : undefined }}
+          >
             {subtitle || " "}
           </Typography>
         </Box>
@@ -174,6 +223,27 @@ export function NowPlaying({ player, compact = false, fill = false }: { player: 
       </Stack>
 
       <VolumeControl player={player} />
+
+      {canShowDetails && (
+        <Dialog open={details} onClose={() => setDetails(false)} fullWidth maxWidth="xs">
+          <DialogTitle>Now playing</DialogTitle>
+          <DialogContent>
+            <Stack spacing={1.5}>
+              {detailRows
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <Box key={label}>
+                    <Typography variant="caption" color="text.secondary">{label}</Typography>
+                    <Typography sx={{ wordBreak: "break-word", userSelect: "text" }}>{value}</Typography>
+                  </Box>
+                ))}
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setDetails(false)}>Close</Button>
+          </DialogActions>
+        </Dialog>
+      )}
     </Stack>
   );
 }

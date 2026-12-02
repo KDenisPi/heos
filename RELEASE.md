@@ -9,7 +9,7 @@ One section per release, newest first. The version is in `pyproject.toml`,
 
 Branch `release_0-2-2`.
 
-- (changes to come)
+- Playing screen: long track names wrap to two lines; tap the title (or the artist line) to see the full title, station, artist, album and stream format.
 
 ## 0.2.3 — 2026-12-01
 
