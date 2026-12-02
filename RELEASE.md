@@ -5,11 +5,15 @@ One section per release, newest first. The version is in `pyproject.toml`,
 `heos-home_<version>_all.deb` (see README → Deployment). Spec references
 (F…) point to `HEOS-Home-Controller-Specification.md`.
 
-## 0.2.4 — in progress
+## 0.2.4 — 2026-12-01
 
-Branch `release_0-2-2`.
+Branch `release_0-2-2`. Install the new `.deb` over 0.2.3.
 
-- Playing screen: long track names wrap to two lines; tap the title (or the artist line) to see the full title, station, artist, album and stream format.
+- **Long track names on the Playing screen.** The title wraps to two lines
+  instead of being cut after one (on a phone the cover shrinks a little, so
+  nothing scrolls). Tap the title or the artist line to open "Now playing"
+  with the full title, station, artist, album and stream format. The
+  mini-player is unchanged.
 
 ## 0.2.3 — 2026-12-01
 
