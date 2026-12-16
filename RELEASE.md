@@ -17,6 +17,10 @@ Branch `disc-track-sort`. Install the new `.deb` over 0.2.4.
   playlists from the QNAP NAS that arrive with the discs interleaved (its DLNA
   server sorts them by track number and ignores the disc, although Music
   Station shows them in the right order).
+  Checked on the real amp: the NAS playlist "Magic Fluite Karl Bohm" (two
+  discs, 15 + 21 tracks) plays in the right order after this sort.
+- Not done yet (idea, on hold): show disc and track numbers in the lists and
+  in "Now playing".
 
 ## 0.2.4 — 2026-12-01
 
