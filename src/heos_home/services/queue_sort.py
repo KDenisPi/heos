@@ -16,16 +16,25 @@ so an almost-sorted queue needs only a few commands.
 ``get_queue`` returns only song, artist, album and ids: no track number,
 duration or date added. Ties are broken by the current position, so the
 tracks of one album keep their current (usually track) order.
+
+``disc`` puts multi-disc albums in disc order (1-1, 1-2 ... 2-1, 2-2). The
+disc number comes from the album name ("Album 1/2", "Album (Disc 2)",
+"Album CD1"), since HEOS reports none. Seen on a QNAP DLNA server: a playlist
+made in Music Station in the right order comes to HEOS sorted by track
+number with the disc ignored (1-1, 2-1, 1-2, 2-2 ...); within one disc the
+order is right, so it is kept.
 """
 
 from __future__ import annotations
 
 import random
+import re
 from bisect import bisect_left
 from collections.abc import Callable, Sequence
+from difflib import SequenceMatcher
 from typing import Any
 
-SORT_KEYS = ("title", "artist", "album", "random")
+SORT_KEYS = ("title", "artist", "album", "disc", "random")
 UNSUPPORTED_KEYS = {
     "track": "track numbers",
     "duration": "durations",
@@ -37,6 +46,55 @@ def _text(value: Any) -> tuple[int, str]:
     """Case-insensitive text key; empty values sort last."""
     text = str(value or "").strip().casefold()
     return (1, "") if not text else (0, text)
+
+
+# "(Disc 2)", "[CD 2]", "- Disk2", "CD2" ... or a trailing "2/2".
+_DISC_WORD = re.compile(r"[\s\-_,:;.]*[(\[]?\s*\b(?:disc|disk|cd)\s*(\d{1,3})\b(?:\s*(?:of|/)\s*\d{1,3})?\s*[)\]]?", re.I)
+_DISC_FRACTION = re.compile(r"[\s\-_,:;.]*[(\[]?\s*\b(\d{1,3})\s*/\s*\d{1,3}\s*[)\]]?\s*$")
+# Album names at least this similar (after the disc part is removed) are taken
+# as one album: discs of one set are sometimes tagged with a typo in one of them.
+SAME_ALBUM_RATIO = 0.94
+
+
+def split_disc(album: Any) -> tuple[str, int | None]:
+    """``("La Traviata", 2)`` for "La Traviata (Disc 2)"; the name casefolded."""
+    text = str(album or "").strip()
+    for pattern in (_DISC_WORD, _DISC_FRACTION):
+        match = pattern.search(text)
+        if match:
+            base = (text[: match.start()] + " " + text[match.end():]).strip()
+            return " ".join(base.split()).casefold(), int(match.group(1))
+    return " ".join(text.split()).casefold(), None
+
+
+def disc_order(items: Sequence[dict[str, Any]]) -> list[int]:
+    """Albums in the order they first appear; in each, disc by disc.
+
+    Tracks keep their current order within a disc. Tracks without an album go
+    last, in their current order.
+    """
+    groups: list[tuple[str, list[int]]] = []  # (album name, indices)
+    no_album: list[int] = []
+    discs: dict[int, int] = {}
+    for i, item in enumerate(items):
+        name, disc = split_disc(item.get("album"))
+        if not name:
+            no_album.append(i)
+            continue
+        discs[i] = disc or 0
+        group = next((g for g in groups if g[0] == name), None)
+        if group is None and disc is not None:
+            group = next(
+                (g for g in groups if SequenceMatcher(None, g[0], name).ratio() >= SAME_ALBUM_RATIO), None
+            )
+        if group is None:
+            group = (name, [])
+            groups.append(group)
+        group[1].append(i)
+    result: list[int] = []
+    for _, indices in groups:
+        result.extend(sorted(indices, key=lambda i: discs[i]))  # stable: current order within a disc
+    return result + no_album
 
 
 def sort_order(items: Sequence[dict[str, Any]], by: str, descending: bool = False,
@@ -51,6 +109,8 @@ def sort_order(items: Sequence[dict[str, Any]], by: str, descending: bool = Fals
     if by == "random":
         (rng or random.Random()).shuffle(indices)
         return indices
+    if by == "disc":  # a fixed order: "descending" does not apply
+        return disc_order(items)
 
     keyfuncs: dict[str, Callable[[dict[str, Any]], tuple[Any, ...]]] = {
         "title": lambda it: (_text(it.get("song")), _text(it.get("artist")), _text(it.get("album"))),

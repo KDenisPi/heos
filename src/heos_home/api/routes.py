@@ -94,7 +94,7 @@ class QueueMoveBody(BaseModel):
 
 
 class QueueSortBody(BaseModel):
-    by: Literal["title", "artist", "album", "random", "track", "duration", "date_added"]
+    by: Literal["title", "artist", "album", "disc", "random", "track", "duration", "date_added"]
     order: Literal["asc", "desc"] = "asc"
 
 
@@ -145,7 +145,7 @@ class PlaylistLoadBody(BaseModel):
 
 
 class PlaylistSortBody(BaseModel):
-    by: Literal["title", "artist", "album", "random"]
+    by: Literal["title", "artist", "album", "disc", "random"]
     order: Literal["asc", "desc"] = "asc"
 
 

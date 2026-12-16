@@ -163,6 +163,20 @@ async def test_edit_items_and_sort(app_env):
     assert [i["title"] for i in r.json()["items"]] == ["Blue in Green", "Cantata BWV 140: II. Recitative", "Freddie Freeloader"]
 
 
+
+async def test_sort_playlist_by_disc(app_env):
+    _, _, http = app_env
+    await build_queue(http)
+    await http.post("/playlists", json={"name": "Discs", "from_queue": PID})
+    items = (await http.get("/playlists/discs")).json()["items"][:4]
+    for item, (album, title) in zip(items, [("Set 2/2", "2-1"), ("Set 1/2", "1-1"), ("Set 2/2", "2-2"), ("Set 1/2", "1-2")]):
+        item["album"], item["title"] = album, title
+    await http.patch("/playlists/discs", json={"items": items})
+    r = await http.post("/playlists/discs/sort", json={"by": "disc"})
+    assert r.status_code == 200, r.text
+    assert [i["title"] for i in r.json()["items"]] == ["1-1", "1-2", "2-1", "2-2"]
+
+
 async def test_export_and_import(app_env):
     _, _, http = app_env
     await build_queue(http)

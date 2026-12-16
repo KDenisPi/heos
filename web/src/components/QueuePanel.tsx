@@ -8,6 +8,7 @@ import EqualizerIcon from "@mui/icons-material/Equalizer";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import SaveIcon from "@mui/icons-material/Save";
 import ShuffleIcon from "@mui/icons-material/Shuffle";
+import AlbumIcon from "@mui/icons-material/Album";
 import SortByAlphaIcon from "@mui/icons-material/SortByAlpha";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
 import {
@@ -160,6 +161,9 @@ export function QueuePanel({ pid }: { pid: number }) {
               <SortByAlphaIcon fontSize="small" sx={{ mr: 1.5 }} /> By {key}
             </MenuItem>
           ))}
+          <MenuItem disabled={!items || items.length < 2 || sorting} onClick={() => sortBy("disc")}>
+            <AlbumIcon fontSize="small" sx={{ mr: 1.5 }} /> By disc + track
+          </MenuItem>
           <MenuItem onClick={() => setDescending((d) => !d)}>
             <SwapVertIcon fontSize="small" sx={{ mr: 1.5 }} /> Order: {descending ? "Z → A" : "A → Z"}
           </MenuItem>

@@ -80,7 +80,7 @@ export interface QueueItem {
   album_id?: string;
 }
 
-export type SortKey = "title" | "artist" | "album" | "random";
+export type SortKey = "title" | "artist" | "album" | "disc" | "random";
 
 export interface QueueSortProgress {
   state: "running" | "done" | "failed";

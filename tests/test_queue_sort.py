@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from heos_home.services.queue_sort import plan_moves, sort_order
+from heos_home.services.queue_sort import plan_moves, sort_order, split_disc
 from tests.conftest import PID
 
 
@@ -75,6 +75,51 @@ def test_random_is_a_permutation():
 def test_unavailable_keys_explain_why(key):
     with pytest.raises(ValueError, match="does not report"):
         sort_order(ITEMS, key)
+
+
+# The NAS playlist "Magic Fluite Karl Bohm" as HEOS lists it (QNAP DLNA server,
+# 2026-12-15): sorted by track number with the disc ignored. Disc 1 has 15
+# tracks, disc 2 has 21; the disc 1 album is tagged with a typo.
+D1, D2 = "Die Zuberfloete 1/2", "Die Zauberfloete 2/2"
+FLUTE = [{"song": f"1-{n}", "album": D1, "artist": ""} for n in range(1, 16)]
+FLUTE += [{"song": f"2-{n}", "album": D2, "artist": ""} for n in range(1, 22)]
+AS_LISTED = [FLUTE[k] for pair in zip(range(15), range(15, 30)) for k in pair] + FLUTE[30:]
+
+
+@pytest.mark.parametrize(("album", "expected"), [
+    ("Die Zuberfloete 1/2", ("die zuberfloete", 1)),
+    ("La Traviata (Disc 2)", ("la traviata", 2)),
+    ("Islands - Essential Einaudi (Disc 2)", ("islands - essential einaudi", 2)),
+    ("Rachmaninov Symphonies Nos.1-3, etc. (CD1)", ("rachmaninov symphonies nos.1-3, etc", 1)),
+    ("Abbey Road [CD 2 of 2]", ("abbey road", 2)),
+    ("The Wall - Disk2", ("the wall", 2)),
+    ("Kind of Blue", ("kind of blue", None)),
+    ("ABCD 2", ("abcd 2", None)),
+    ("", ("", None)),
+])
+def test_split_disc(album, expected):
+    assert split_disc(album) == expected
+
+
+def test_sort_by_disc_fixes_interleaved_playlist():
+    order = sort_order(AS_LISTED, "disc")
+    assert [AS_LISTED[i]["song"] for i in order] == [i["song"] for i in FLUTE]
+    # "descending" does not apply to a disc sort
+    assert sort_order(AS_LISTED, "disc", descending=True) == order
+
+
+def test_sort_by_disc_keeps_album_order_and_puts_no_album_last():
+    items = [
+        {"song": "b2", "album": "B (Disc 2)"},
+        {"song": "x", "album": ""},
+        {"song": "a1", "album": "A"},
+        {"song": "b1", "album": "B (Disc 1)"},
+        {"song": "a2", "album": "A"},
+        {"song": "c", "album": "Symphony No. 2"},
+        {"song": "d", "album": "Symphony No. 1"},
+    ]
+    # Albums stay where they first appear; "Symphony No. 1/2" are different albums.
+    assert [items[i]["song"] for i in sort_order(items, "disc")] == ["b1", "b2", "a1", "a2", "c", "d", "x"]
 
 
 # ----------------------------------------------------------------- API level
@@ -216,3 +261,13 @@ async def test_sort_gives_up_after_repeated_rejections(app_env, fake, monkeypatc
     while not queue.empty():
         events.append(queue.get_nowait())
     assert any(e["type"] == "queue_sort" and e["data"]["state"] == "failed" for e in events)
+
+
+async def test_sort_by_disc_on_device(app_env, fake):
+    _, _, http = app_env
+    await fill(http)
+    before = await songs(http)
+    r = await http.post(f"/players/{PID}/queue/sort", json={"by": "disc"})
+    assert r.status_code == 200, r.text
+    # No disc numbers and every album already together: nothing to move.
+    assert r.json()["moves"] == 0 and await songs(http) == before

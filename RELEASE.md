@@ -5,6 +5,19 @@ One section per release, newest first. The version is in `pyproject.toml`,
 `heos-home_<version>_all.deb` (see README → Deployment). Spec references
 (F…) point to `HEOS-Home-Controller-Specification.md`.
 
+## 0.2.5 — 2026-12-15
+
+Branch `disc-track-sort`. Install the new `.deb` over 0.2.4.
+
+- **Sort by disc + track** (Queue menu and saved playlists). Puts multi-disc
+  albums in order 1-1, 1-2 … 2-1, 2-2. HEOS reports no track or disc numbers,
+  so the disc is taken from the album name ("Album 1/2", "Album (Disc 2)",
+  "Album CD1"), and tracks keep their current order within a disc. Albums stay
+  where they first appear; tracks without an album go last. This fixes
+  playlists from the QNAP NAS that arrive with the discs interleaved (its DLNA
+  server sorts them by track number and ignores the disc, although Music
+  Station shows them in the right order).
+
 ## 0.2.4 — 2026-12-01
 
 Branch `release_0-2-2`. Install the new `.deb` over 0.2.3.

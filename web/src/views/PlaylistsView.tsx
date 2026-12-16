@@ -14,6 +14,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import QueueMusicIcon from "@mui/icons-material/QueueMusic";
 import ShuffleIcon from "@mui/icons-material/Shuffle";
+import AlbumIcon from "@mui/icons-material/Album";
 import SortByAlphaIcon from "@mui/icons-material/SortByAlpha";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
@@ -303,6 +304,9 @@ function PlaylistDetail({ id, onBack, onRenamed }: { id: string; onBack: () => v
                 <SortByAlphaIcon fontSize="small" sx={{ mr: 1.5 }} /> By {key}
               </MenuItem>
             ))}
+            <MenuItem disabled={playlist.count < 2} onClick={() => sortBy("disc")}>
+              <AlbumIcon fontSize="small" sx={{ mr: 1.5 }} /> By disc + track
+            </MenuItem>
             <MenuItem onClick={() => setDescending((d) => !d)}>
               <SwapVertIcon fontSize="small" sx={{ mr: 1.5 }} /> Order: {descending ? "Z → A" : "A → Z"}
             </MenuItem>
